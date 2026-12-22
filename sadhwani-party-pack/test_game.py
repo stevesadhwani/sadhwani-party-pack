@@ -455,15 +455,22 @@ class GameTests(unittest.TestCase):
             server.rooms[tv['code']]['blackjack']['stage_started']=time.monotonic()-seconds
         return self.request('state',tv)
 
+    def bj_finish_dealing(self,tv):
+        s=self.request('state',tv)
+        for _ in range(20):
+            if s['phase'] not in ('bj_deal','bj_split','bj_dealer_wait'):return s
+            s=self.bj_forward(tv,server.BJ.DEAL_SECONDS+.1)
+        self.fail('Dealing did not complete')
+
     def bj_shoe(self,tv,cards):
         with server.lock:
             server.rooms[tv['code']]['blackjack']['shoe']=list(reversed(cards))
 
     def test_blackjack_private_seats_split_double_dealer_and_payouts(self):
         tv,players=self.room('blackjack',3)
-        self.assertEqual(self.request('state',tv)['total_rounds'],10)
+        self.assertIsNone(self.request('state',tv)['total_rounds'])
         self.request('set_rounds',players[1],rounds=1,error='Only the host')
-        self.request('set_rounds',players[0],rounds=1)
+        self.request('set_rounds',players[0],rounds=1,error='round-based game')
         s=self.start(tv,players);self.assertEqual(s['phase'],'bj_bet')
         ids=self.player_ids(players);b=s['blackjack'];hid=b['hand_id']
         self.assertEqual(set(b['seats']),set(ids))
@@ -479,18 +486,24 @@ class GameTests(unittest.TestCase):
         self.request('bj_bet',players[1],amount=50,hand_id=hid)
         self.request('bj_bet',players[2],amount=50,hand_id=hid)
         s=self.request('state',tv);b=s['blackjack'];self.assertEqual(s['phase'],'bj_deal')
+        self.assertEqual(b['dealer'],[])
+        self.assertEqual(b['seats'][ids[0]]['hands'][0]['cards'],['8S'])
+        self.assertEqual(b['seats'][ids[0]]['chips'],950)
+        s=self.bj_forward(tv,server.BJ.DEAL_SECONDS+.1)
+        self.assertEqual(s['blackjack']['seats'][ids[1]]['hands'][0]['cards'],['AS'])
+        self.assertEqual(sum(e['kind']=='bj_card' for e in s['events']),2)
+        s=self.bj_finish_dealing(tv);b=s['blackjack'];self.assertEqual(s['phase'],'bj_play')
         self.assertEqual(b['dealer'],['6C',None])
         self.assertEqual(b['seats'][ids[0]]['hands'][0]['cards'],['8S','8H'])
         self.assertEqual(b['seats'][ids[1]]['hands'][0]['status'],'blackjack')
-        self.assertEqual(b['seats'][ids[0]]['chips'],950)
-        s=self.bj_forward(tv,server.BJ.DEAL_SECONDS+.1);b=s['blackjack'];self.assertEqual(s['phase'],'bj_play')
         self.assertEqual(b['turn'],ids[0])
         self.request('bj_move',players[1],move='hit',hand_id=hid,version=b['version'],error='not available')
         self.request('bj_move',tv,move='stand',hand_id=hid,version=b['version'],error='Players control')
         a=self.request('state',players[0])['blackjack'];self.assertEqual(set(a['moves']),{'hit','stand','double','split'})
         version=a['version']
         s=self.request('bj_move',players[0],move='split',hand_id=hid,version=version)
-        a=s['blackjack'];seat=a['seats'][ids[0]]
+        self.assertEqual(s['phase'],'bj_split')
+        s=self.bj_finish_dealing(tv);s=self.request('state',players[0]);a=s['blackjack'];seat=a['seats'][ids[0]]
         self.assertEqual([h['cards'] for h in seat['hands']],[['8S','3D'],['8H','2C']])
         self.assertEqual(seat['chips'],900)
         self.request('bj_move',players[0],move='hit',hand_id=hid,version=version,error='table has changed')
@@ -507,7 +520,7 @@ class GameTests(unittest.TestCase):
         self.assertEqual(s['blackjack']['turn'],ids[2])
         s=self.request('state',players[2]);self.assertEqual(set(s['blackjack']['seats']),{ids[2]})
         self.request('bj_move',players[2],move='stand',hand_id=hid,version=s['blackjack']['version'])
-        s=self.request('state',tv);self.assertEqual(s['phase'],'bj_dealer');self.assertEqual(s['blackjack']['dealer'],['6C','10C'])
+        s=self.bj_finish_dealing(tv);self.assertEqual(s['phase'],'bj_dealer');self.assertEqual(s['blackjack']['dealer'],['6C','10C'])
         s=self.bj_forward(tv,server.BJ.DEALER_SECONDS+.1)
         self.assertEqual(s['blackjack']['dealer'],['6C','10C','5C'])
         s=self.bj_forward(tv,server.BJ.DEALER_SECONDS+.1);self.assertEqual(s['phase'],'bj_results')
@@ -516,18 +529,19 @@ class GameTests(unittest.TestCase):
         self.assertEqual([h['outcome'] for h in seats[ids[0]]['hands']],['Push','Loss'])
         self.assertEqual(seats[ids[1]]['hands'][0]['outcome'],'Blackjack')
         self.assertEqual(self.request('state',tv)['blackjack']['seats'][ids[1]]['chips'],1075,'Payout must occur only once')
-        s=self.bj_forward(tv,server.BJ.RESULT_SECONDS+.1);self.assertEqual(s['phase'],'end');self.assertEqual(s['winners'],[ids[1]])
-        # A brief disconnect caused host handoff but did not remove the seat.
-        host=s['host'];self.request('rematch',players[ids.index(host)])
-        self.fast_forward(tv,'countdown_started',server.COUNTDOWN_SECONDS+.1)
-        s=self.request('state',tv);self.assertEqual(s['phase'],'bj_bet')
-        self.assertEqual([s['blackjack']['seats'][k]['chips'] for k in ids],[1000]*3)
+        self.assertEqual(sum(e['kind']=='bj_win' for e in s['events']),1)
+        s=self.bj_forward(tv,server.BJ.RESULT_SECONDS+.1);self.assertEqual(s['phase'],'bj_bet')
+        self.assertEqual(s['round'],2)
+        self.assertEqual([s['blackjack']['seats'][k]['chips'] for k in ids],[950,1075,950])
         self.assertNotEqual(s['blackjack']['hand_id'],hid)
+        # Explicitly leaving removes a seat; a temporary disconnect does not.
+        self.request('bj_quit',players[0]);s=self.request('state',tv)
+        self.assertNotIn(ids[0],s['players']);self.assertNotIn(ids[0],s['blackjack']['seats'])
+        self.assertIn(s['host'],ids[1:])
 
     def test_blackjack_five_seats_early_deal_kick_and_dealer_natural(self):
         tv,players=self.room('blackjack',5)
         self.request('join',code=tv['code'],name='Sixth',error='Room is full (5 players maximum)')
-        self.request('set_rounds',players[0],rounds=2)
         s=self.start(tv,players);ids=self.player_ids(players);hid=s['blackjack']['hand_id']
         self.request('bj_deal',players[0],hand_id=hid,error='At least one')
         self.bj_shoe(tv,['AS','10D','AH','KS','9D','KC'])
@@ -539,7 +553,7 @@ class GameTests(unittest.TestCase):
         self.assertEqual(s['max_players'],5)
         self.assertEqual(len(s['blackjack']['seats']),5)
         self.assertTrue(all(s['blackjack']['seats'][k]['status']=='sitting' for k in ids[2:]))
-        s=self.bj_forward(tv,server.BJ.DEAL_SECONDS+.1);self.assertEqual(s['phase'],'bj_dealer')
+        s=self.bj_finish_dealing(tv);self.assertEqual(s['phase'],'bj_dealer')
         self.assertEqual(s['blackjack']['dealer'],['AH','KC'])
         s=self.bj_forward(tv,server.BJ.DEALER_SECONDS+.1);self.assertEqual(s['phase'],'bj_results')
         self.assertEqual(s['blackjack']['seats'][ids[0]]['chips'],1000)
@@ -553,7 +567,7 @@ class GameTests(unittest.TestCase):
         hid=s['blackjack']['hand_id']
         for pl in players[:4]:self.request('bj_bet',pl,amount=0,hand_id=hid)
         self.assertEqual(self.request('state',tv)['phase'],'bj_results')
-        self.assertEqual(self.bj_forward(tv,server.BJ.RESULT_SECONDS+.1)['phase'],'end')
+        self.assertEqual(self.bj_forward(tv,server.BJ.RESULT_SECONDS+.1)['phase'],'bj_bet')
 
     def test_blackjack_solo_split_aces_soft_17(self):
         tv,players=self.room('blackjack',1)
@@ -561,10 +575,11 @@ class GameTests(unittest.TestCase):
         hid=s['blackjack']['hand_id'];pid=self.player_ids(players)[0]
         self.bj_shoe(tv,['AS','AH','AD','6D','KS','9C'])
         self.request('bj_bet',players[0],amount=50,hand_id=hid)
-        s=self.bj_forward(tv,server.BJ.DEAL_SECONDS+.1)
+        s=self.bj_finish_dealing(tv)
         self.assertEqual(s['phase'],'bj_play')
         s=self.request('bj_move',players[0],move='split',hand_id=hid,version=s['blackjack']['version'])
-        self.assertEqual(s['phase'],'bj_dealer')
+        self.assertEqual(s['phase'],'bj_split')
+        s=self.bj_finish_dealing(tv);self.assertEqual(s['phase'],'bj_dealer')
         s=self.bj_forward(tv,server.BJ.DEALER_SECONDS+.1)
         self.assertEqual(s['phase'],'bj_results')
         self.assertEqual(s['blackjack']['dealer'],['AH','6D'])
@@ -572,6 +587,40 @@ class GameTests(unittest.TestCase):
         self.assertEqual(s['blackjack']['seats'][pid]['chips'],1100,'Split 21 is a normal win, not a natural')
         self.assertEqual(server.BJ.hand_value(['AS','AH','9C']),(21,True))
         self.assertEqual(server.BJ.hand_value(['AS','AH','KC']),(12,False))
+
+    def test_blackjack_timeout_bust_immediate_and_continuous(self):
+        tv,players=self.room('blackjack',2)
+        s=self.start(tv,players);ids=self.player_ids(players);hid=s['blackjack']['hand_id']
+        self.assertGreater(s['blackjack']['next_in_ms'],9000)
+        self.bj_shoe(tv,['10S','8D','9H','9C','KS'])
+        self.request('bj_bet',players[0],amount=50,hand_id=hid)
+        s=self.bj_forward(tv,server.BJ.BET_SECONDS+.1)
+        self.assertEqual(s['phase'],'bj_deal')
+        self.assertEqual(s['blackjack']['seats'][ids[1]]['status'],'sitting')
+        s=self.bj_finish_dealing(tv)
+        s=self.request('bj_move',players[0],move='hit',hand_id=hid,version=s['blackjack']['version'])
+        seat=s['blackjack']['seats'][ids[0]]
+        self.assertEqual(seat['hands'][0]['outcome'],'Bust')
+        self.assertEqual(seat['hands'][0]['net'],-50)
+        self.assertEqual(seat['chips'],950)
+        self.assertEqual(s['phase'],'bj_dealer_wait')
+        self.assertEqual(s['blackjack']['dealer'],['8D',None])
+        s=self.bj_finish_dealing(tv)
+        self.assertEqual(s['blackjack']['dealer'],['8D','9C'])
+        self.assertEqual(sum(e['kind']=='bj_card' for e in s['events']),6)
+        s=self.bj_forward(tv,server.BJ.DEALER_SECONDS+.1)
+        self.assertEqual(s['blackjack']['seats'][ids[0]]['chips'],950)
+        self.assertEqual(s['blackjack']['seats'][ids[0]]['hands'][0]['outcome'],'Bust')
+        s=self.bj_forward(tv,server.BJ.RESULT_SECONDS+.1)
+        self.assertEqual(s['round'],2)
+        self.assertEqual(s['blackjack']['seats'][ids[1]]['status'],'pending')
+        # Even a hand where everyone misses the timer loops into another hand.
+        s=self.bj_forward(tv,server.BJ.BET_SECONDS+.1)
+        self.assertEqual(s['phase'],'bj_results')
+        s=self.bj_forward(tv,server.BJ.RESULT_SECONDS+.1)
+        self.assertEqual(s['phase'],'bj_bet')
+        self.request('bj_quit',players[0]);self.request('bj_quit',players[1])
+        self.assertEqual(self.request('state',tv)['phase'],'end')
 
     def test_assets_and_prompts(self):
         for game in ('picture', 'answer', 'repeat'):
