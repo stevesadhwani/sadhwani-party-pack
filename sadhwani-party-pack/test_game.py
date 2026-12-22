@@ -195,7 +195,10 @@ class GameTests(unittest.TestCase):
         for game in ('picture', 'answer'):
             with self.subTest(game=game):
                 tv, players = self.room(game, 4)
+                self.assertEqual(self.request('state', tv)['total_rounds'], 5)
+                self.request('set_rounds', players[0], rounds=10)
                 s = self.start(tv, players)
+                self.assertEqual(s['total_rounds'], 10)
                 self.assertEqual(s['phase'], 'submit')
                 self.assertEqual(s['round'], 1)
                 old_prompt = s['prompt_id']
@@ -238,6 +241,39 @@ class GameTests(unittest.TestCase):
                 self.assertEqual(s['round'], 10)
                 self.assertEqual(s['winners'], [ids[0]])
                 self.assertEqual(s['players'][ids[0]]['score'], 10)
+
+    def test_configurable_rounds_permissions_and_length(self):
+        for game in ('picture', 'answer'):
+            for selected in (1, 5):
+                with self.subTest(game=game, rounds=selected):
+                    tv, players = self.room(game, 2)
+                    self.assertEqual(self.request('state', tv)['total_rounds'], 5)
+                    self.request('set_rounds', players[1], rounds=8, error='Only the host')
+                    self.request('set_rounds', tv, rounds=8, error='Only the host')
+                    for invalid in (0, 21, 2.5, True, '3'):
+                        self.request('set_rounds', players[0], rounds=invalid, error='between 1 and 20')
+                    self.request('set_rounds', players[0], rounds=20)
+                    self.request('set_rounds', players[0], rounds=selected)
+                    for client in [tv, *players]:
+                        self.assertEqual(self.request('state', client)['total_rounds'], selected)
+                    self.start(tv, players)
+                    self.request('set_rounds', players[0], rounds=10, error='Only the host')
+                    ids = self.player_ids(players)
+                    for round_no in range(1, selected+1):
+                        s = self.request('state', tv)
+                        self.assertEqual(s['round'], round_no)
+                        self.assertEqual(s['total_rounds'], selected)
+                        self.reveal_and_judge(tv, players, game)
+                        self.request('vote', players[0], target=ids[1])
+                        s = self.request('vote', players[1], target=ids[0])
+                        s = self.finish_cinematic_voting(tv, s)
+                        self.fast_forward(tv, 'results_started', server.results_duration(server.rooms[tv['code']]) + .1)
+                    s = self.request('state', tv)
+                    self.assertEqual(s['phase'], 'end')
+                    self.assertEqual(s['round'], selected)
+                    self.assertEqual(set(s['winners']), set(ids))
+        tv, players = self.room('repeat', 2)
+        self.request('set_rounds', players[0], rounds=5, error='Only the host')
 
     def test_good_answer_closes_early_and_emits_single_activity_events(self):
         tv, players = self.room('answer', 3)

@@ -34,6 +34,26 @@ async function run(s,screen=true){ctx.snap=s;ctx.isTV=screen;vm.runInContext('se
  assert.equal((h.match(/<button type="button" class="tile vote-tile answer-vote-card"/g)||[]).length,0);assert(h.includes('Your vote'));assert.equal((h.match(/is-complete/g)||[]).length,1);assert(!h.includes('Answer submitted'));
  h=await run({...base,phase:'lobby',me:'a',players:{...p,a:{...p.a,character:null}}},false);
  assert(h.includes('Tap a character to join the lobby.'));assert(!h.includes('>Join lobby</button>'));assert(h.includes("pickCharacter('truck')"));assert(h.includes('taken'));
+ // Both voting-game lobbies have host-only round controls and shared round counts.
+ for(const game of ['answer','picture']){
+  h=await run({...base,game,phase:'lobby',me:'a',total_rounds:5},false);
+  assert(h.includes('Number of rounds'));assert(h.includes('adjustRounds(-1)'));assert(h.includes('adjustRounds(1)'));assert(h.includes('>5</output>'));
+  h=await run({...base,game,phase:'lobby',me:'a',total_rounds:1},false);
+  assert(h.includes('onclick="adjustRounds(-1)" disabled'));
+  h=await run({...base,game,phase:'lobby',me:'a',total_rounds:20},false);
+  assert(h.includes('onclick="adjustRounds(1)" disabled'));
+  h=await run({...base,game,phase:'lobby',me:'b',total_rounds:7},false);
+  assert(h.includes('<strong>7</strong> rounds'));assert(!h.includes('adjustRounds('));
+  h=await run({...base,game,phase:'lobby',total_rounds:7});
+  assert(h.includes('<strong>7</strong> rounds'));assert(!h.includes('adjustRounds('));
+  h=await run({...base,game,phase:'submit',round:3,total_rounds:7});
+  assert(h.includes('Round 3 / 7'));
+  h=await run({...base,game,phase:'results',round:7,total_rounds:7,answers:responses,winners:['b'],counts:{a:1,b:2,c:0},order:['a','b','c']});
+  assert(h.includes('Final results in a moment'));
+ }
+ h=await run({...base,game:'repeat',phase:'lobby',me:'a'},false);
+ assert(h.includes('Starting lives per player'));assert(!h.includes('Number of rounds'));
+ h=await run({...base,phase:'lobby',me:'a',players:{...p,a:{...p.a,character:null}}},false);
  // A single portrait tap makes the claim immediately, with no confirmation step.
  ctx.lobby={...base,phase:'lobby',me:'a',players:{...p,a:{...p.a,character:'truck'}}};
  vm.runInContext("let claims=[];act=async(a,d)=>{claims.push([a,d]);show(lobby)}",ctx);

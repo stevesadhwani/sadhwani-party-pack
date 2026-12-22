@@ -12,6 +12,9 @@ PHOTO_REVEAL_SECONDS = 5
 ANSWER_REVEAL_SECONDS = 4
 VOTING_GAMES = frozenset(("picture","answer"))
 PHOTO_PREPARE_SECONDS = 1.5
+DEFAULT_ROUNDS = 5
+MIN_ROUNDS = 1
+MAX_ROUNDS = 20
 DEFAULT_LIVES = 3
 MIN_LIVES = 1
 MAX_LIVES = 10
@@ -80,7 +83,7 @@ def end_game(r):
   r['winners']=[k for k,v in r['players'].items() if v['score']==high]
  else:r['winners']=[k for k,v in r['players'].items() if v['lives']>0]
 def next_round(r):
- done=len(r['players'])<2 or (r['round']>=10 if r['game'] in VOTING_GAMES else sum(v['lives']>0 for v in r['players'].values())<=1)
+ done=len(r['players'])<2 or (r['round']>=r['total_rounds'] if r['game'] in VOTING_GAMES else sum(v['lives']>0 for v in r['players'].values())<=1)
  if done:end_game(r)
  else:r['round']+=1;prompt(r)
 def results_duration(r):
@@ -276,7 +279,7 @@ class Handler(SimpleHTTPRequestHandler):
    with lock:
     if action=='create':
      game=a['game']; assert game in BANK; code=room_code()
-     r=rooms[code]={'code':code,'game':game,'screen':token(),'players':{},'host':None,'phase':'lobby','round':1,'starting_lives':DEFAULT_LIVES,'deck':random.sample(BANK[game],len(BANK[game])),'answers':{},'votes':{},'order':[],'index':0,'marked':[],'prompt':'','winners':[],'events':[],'event_seq':0,'kicked_keys':set(),'life_losses':[],'manual_marks':{}}; out={'code':code,'key':r['screen']}
+     r=rooms[code]={'code':code,'game':game,'screen':token(),'players':{},'host':None,'phase':'lobby','round':1,'total_rounds':DEFAULT_ROUNDS,'starting_lives':DEFAULT_LIVES,'deck':random.sample(BANK[game],len(BANK[game])),'answers':{},'votes':{},'order':[],'index':0,'marked':[],'prompt':'','winners':[],'events':[],'event_seq':0,'kicked_keys':set(),'life_losses':[],'manual_marks':{}}; out={'code':code,'key':r['screen']}
     else:
      r=rooms.get(a.get('code','').upper()); assert r,'Room not found'; key=a.get('key'); screen=key==r['screen']; p=next((k for k,v in r['players'].items() if v['secret']==key),None)
      if action=='join':
@@ -299,6 +302,10 @@ class Handler(SimpleHTTPRequestHandler):
        assert not any(k!=p and v['character']==choice for k,v in r['players'].items()),'That character has just been taken. Choose another.'
        r['players'][p]['character']=choice
        if current is None:event(r,'character_join',player=p)
+      elif action=='set_rounds':
+       assert host and phase=='lobby' and r['game'] in VOTING_GAMES,'Only the host may change rounds before starting a voting game'
+       rounds=a.get('rounds');assert type(rounds) is int and MIN_ROUNDS<=rounds<=MAX_ROUNDS,f'Rounds must be between {MIN_ROUNDS} and {MAX_ROUNDS}'
+       r['total_rounds']=rounds
       elif action=='set_lives':
        assert host and phase=='lobby' and r['game']=='repeat','Only the host may change lives before starting'
        lives=a.get('lives');assert type(lives) is int and MIN_LIVES<=lives<=MAX_LIVES,'Starting lives must be between 1 and 10'

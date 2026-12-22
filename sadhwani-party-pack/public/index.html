@@ -189,13 +189,14 @@ dialog{width:min(94vw,490px);max-height:85vh;color:var(--ink);background:#20213b
 .life-heart.just-lost::after{content:"";position:absolute;inset:0;background:url('/art/heart-full.webp') center/contain no-repeat;animation:heartFade .58s ease-out both}
 @keyframes heartLost{0%{transform:scale(1.22)}100%{transform:scale(1)}}
 @keyframes heartFade{0%{opacity:1;transform:scale(1)}45%{opacity:.7;transform:scale(.8)}100%{opacity:0;transform:scale(.4)}}
-.lives-setting{display:grid;gap:10px;padding:15px;margin:16px 0;background:#16182d;border:1px solid #ffffff24;border-radius:15px}
-.lives-setting-label{font-size:14px;font-weight:800;color:var(--muted)}
-.lives-stepper{display:grid;grid-template-columns:54px 1fr 54px;gap:10px;align-items:center}
-.lives-stepper button{font-size:28px;background:#35365a;color:var(--ink);padding:8px;line-height:1}
-.lives-stepper output{font-size:34px;font-weight:900;text-align:center;font-variant-numeric:tabular-nums;color:var(--lime)}
+.lives-setting,.rounds-setting{display:grid;gap:10px;padding:15px;margin:16px 0;background:#16182d;border:1px solid #ffffff24;border-radius:15px}
+.lives-setting-label,.rounds-setting-label{font-size:14px;font-weight:800;color:var(--muted)}
+.lives-stepper,.rounds-stepper{display:grid;grid-template-columns:54px 1fr 54px;gap:10px;align-items:center}
+.lives-stepper button,.rounds-stepper button{font-size:28px;background:#35365a;color:var(--ink);padding:8px;line-height:1}
+.lives-stepper output,.rounds-stepper output{font-size:34px;font-weight:900;text-align:center;font-variant-numeric:tabular-nums;color:var(--lime)}
 .lives-setting .lives-hearts{justify-content:center;justify-self:center;padding:7px 10px;gap:4px 5px}.lives-setting .life-heart{width:34px}
-.lives-summary{display:flex;align-items:center;justify-content:center;gap:12px;color:var(--muted);font-size:14px;font-weight:750}
+.lives-summary,.rounds-summary{display:flex;align-items:center;justify-content:center;gap:12px;color:var(--muted);font-size:14px;font-weight:750}
+.rounds-summary strong{color:var(--lime);font-size:20px;font-weight:900;font-variant-numeric:tabular-nums}
 body[data-phase="reveal"] .photo-slot{width:100%;max-width:1000px;display:flex;justify-content:center;margin:0 auto}
 .photo-sequence{display:flex;flex-direction:column;gap:10px;width:100%;margin:0 auto}
 .photo-sequence .reveal-counter{width:100%;margin:0}
@@ -446,6 +447,15 @@ function stopMusic(reset=false){musicEnabled=false;clearTimeout(musicDuckTimer);
 function toggleMusic(){if(musicEnabled&&!music.paused)stopMusic();else{musicEnabled=true;startMusic()}updateMusicButton()}
 function duckMusic(ms=750){if(!musicEnabled||music.paused)return;clearTimeout(musicDuckTimer);music.volume=.055;duckUntil=Math.max(duckUntil,performance.now()+ms);musicDuckTimer=setTimeout(()=>{duckUntil=0;music.volume=MUSIC_VOLUME},Math.max(0,duckUntil-performance.now()))}
 for(const evt of ['playing','pause','error'])music.addEventListener(evt,updateMusicButton);
+const DEFAULT_ROUNDS=5,MIN_ROUNDS=1,MAX_ROUNDS=20;
+async function adjustRounds(delta){
+ if(!state||state.phase!=='lobby'||!isVotingGame(state.game)||session?.screen||state.me!==state.host||busy)return;
+ const current=state.total_rounds??DEFAULT_ROUNDS,n=Math.min(MAX_ROUNDS,Math.max(MIN_ROUNDS,current+delta));
+ if(n===current)return;
+ const buttons=Array.from(document.querySelectorAll('.rounds-stepper button'));buttons.forEach(b=>b.disabled=true);
+ await act('set_rounds',{rounds:n});
+ buttons.forEach(b=>{if(b.isConnected){const current=state?.total_rounds??DEFAULT_ROUNDS;b.disabled=Number(b.dataset.delta)===-1?current<=MIN_ROUNDS:current>=MAX_ROUNDS}});
+}
 async function adjustLives(delta){
  if(!state||state.phase!=='lobby'||state.game!=='repeat'||session?.screen||state.me!==state.host||busy)return;
  const n=Math.min(10,Math.max(1,(state.starting_lives||3)+delta));
@@ -673,16 +683,19 @@ function show(s){
  };
  const winnerScore=k=>`<div class="winner-score" aria-label="${players[k].score} points, one point gained"><div class="score-digits" aria-hidden="true"><span class="score-before">${Math.max(0,players[k].score-1)}</span><span class="score-after">${players[k].score}</span></div><small>PTS</small><span class="plus-one" aria-hidden="true">+1</span></div>`;
  const winnerCard=k=>`<article class="winner-card"><div class="winner-shot">${answer(s.answers[k],s.game)}</div><div class="winner-caption"><div class="winner-person">${avatar(players[k].character)}<div><div class="winner-name">${name(k)}</div><div class="winner-votes">${s.counts[k]} ${s.counts[k]===1?'vote':'votes'}</div></div></div>${winnerScore(k)}</div></article>`;
+ const totalRounds=s.total_rounds??DEFAULT_ROUNDS;
+ const roundSetting=`<div class="rounds-setting"><span class="rounds-setting-label">Number of rounds</span><div class="rounds-stepper"><button type="button" aria-label="Decrease rounds" data-delta="-1" onclick="adjustRounds(-1)" ${totalRounds<=MIN_ROUNDS?'disabled':''}>−</button><output aria-live="polite" aria-label="Number of rounds">${totalRounds}</output><button type="button" aria-label="Increase rounds" data-delta="1" onclick="adjustRounds(1)" ${totalRounds>=MAX_ROUNDS?'disabled':''}>+</button></div></div>`;
+ const roundSummary=`<div class="rounds-summary"><strong>${totalRounds}</strong> ${totalRounds===1?'round':'rounds'}</div>`;
  const startingLives=s.starting_lives||3;
  const lifeSetting=`<div class="lives-setting"><span class="lives-setting-label">Starting lives per player</span><div class="lives-stepper"><button type="button" aria-label="Decrease starting lives" data-delta="-1" onclick="adjustLives(-1)" ${startingLives<=1?'disabled':''}>−</button><output aria-live="polite">${startingLives}</output><button type="button" aria-label="Increase starting lives" data-delta="1" onclick="adjustLives(1)" ${startingLives>=10?'disabled':''}>+</button></div>${hearts(startingLives,startingLives)}</div>`;
- let h=s.phase==='host_intro'?'':`<p class="round-label">${s.phase==='lobby'?title(s.game)+' | Lobby':'Round '+s.round+(isVotingGame(s.game)?' / 10':'')}</p>`;
+ let h=s.phase==='host_intro'?'':`<p class="round-label">${s.phase==='lobby'?title(s.game)+' | Lobby':'Round '+s.round+(isVotingGame(s.game)?' / '+totalRounds:'')}</p>`;
  if(s.phase==='lobby'){
   if(tv){
-   h+=`<h1>Join the party</h1><div class="join-link">Open ${esc(location.host)} on your phone</div><div class="join-code" aria-label="Room code ${s.code}">${s.code}</div><p class="lobby-status">${readyCount} ready${choosingCount?` · ${choosingCount} choosing a character`:''}</p><p class="muted">${!s.host?'Waiting for players to join':choosingCount?'Waiting for everyone to choose before '+name(s.host)+' starts':'Waiting for '+name(s.host)+' to start'}</p>${s.game==='repeat'?`<div class="lives-summary">Starting lives ${hearts(startingLives,startingLives)}</div>`:''}`;
+   h+=`<h1>Join the party</h1><div class="join-link">Open ${esc(location.host)} on your phone</div><div class="join-code" aria-label="Room code ${s.code}">${s.code}</div><p class="lobby-status">${readyCount} ready${choosingCount?` · ${choosingCount} choosing a character`:''}</p><p class="muted">${!s.host?'Waiting for players to join':choosingCount?'Waiting for everyone to choose before '+name(s.host)+' starts':'Waiting for '+name(s.host)+' to start'}</p>${s.game==='repeat'?`<div class="lives-summary">Starting lives ${hearts(startingLives,startingLives)}</div>`:roundSummary}`;
   }else{
    h+=`<h1>Join the party</h1>${host?'':'<p>You are in! Keep this page open and wait for the host to start.</p>'}`;
-   if(host)h+=`<section class="start-panel"><h2>Ready to start?</h2><p>${choosingCount?'Waiting for everyone to choose a character.':readyCount>=2?'Everyone is ready!':'Waiting for at least 2 players.'}</p>${s.game==='repeat'?lifeSetting:''}<button class="start-button" onclick="act('start')" ${!allReady?'disabled':''}>Start Game</button></section>`;
-   else h+=`<section><h2>${s.host?'Waiting for '+name(s.host)+' to start':'Waiting for players'}</h2><p>${s.host?'The host can start the game on their phone.':'The first connected player becomes the host.'}</p>${s.game==='repeat'?`<div class="lives-summary">Starting lives ${hearts(startingLives,startingLives)}</div>`:''}</section>`;
+   if(host)h+=`<section class="start-panel"><h2>Ready to start?</h2><p>${choosingCount?'Waiting for everyone to choose a character.':readyCount>=2?'Everyone is ready!':'Waiting for at least 2 players.'}</p>${s.game==='repeat'?lifeSetting:roundSetting}<button class="start-button" onclick="act('start')" ${!allReady?'disabled':''}>Start Game</button></section>`;
+   else h+=`<section><h2>${s.host?'Waiting for '+name(s.host)+' to start':'Waiting for players'}</h2><p>${s.host?'The host can start the game on their phone.':'The first connected player becomes the host.'}</p>${s.game==='repeat'?`<div class="lives-summary">Starting lives ${hearts(startingLives,startingLives)}</div>`:roundSummary}</section>`;
   }
  }
  if(s.phase==='countdown')h+=`<div class="countdown-stage"><h1>Get ready!</h1><div class="countdown-number" role="status" aria-label="${s.countdown} seconds">${s.countdown}</div><p class="muted">Game starts in a moment</p></div>`;
@@ -736,7 +749,7 @@ function show(s){
    if(s.phase==='end')h+=`<div class="final-winners">${s.winners.length?s.winners.map(k=>`<div class="final-winner">${avatar(players[k]?.character)}<strong>${name(k)}</strong></div>`).join(''):'No winner'}</div>`;
    else if(s.game==='repeat'){h+=promptContext();if(s.tie)h+='<p>Everyone remaining would have been eliminated, so no lives were lost.</p>';h+=`<div class="recap-list">${Object.keys(players).map(k=>`<div class="recap-card"><div class="recap-person">${avatar(players[k].character)}<div><strong>${name(k)}</strong><small>${esc(s.answers[k]||'No answer')}</small></div></div><span class="recap-state${s.life_losses.includes(k)?' loss':''}">${players[k].lives===0?'Eliminated':s.life_losses.includes(k)?'-1 life':'Safe'}</span></div>`).join('')}</div>`}
   }
-  if(s.phase==='results'){const finalRound=isVotingGame(s.game)?s.round>=10:s.winners.length<=1;h+=`<div class="next-timer">${finalRound?'Final results':'Next round'} in a moment${s.game==='answer'?'':`<div class="reveal-track"><i style="--remaining:${Math.max(30,s.results_next_in_ms||0)}ms"></i></div>`}</div>`;}
+  if(s.phase==='results'){const finalRound=isVotingGame(s.game)?s.round>=totalRounds||Object.keys(players).length<2:s.winners.length<=1;h+=`<div class="next-timer">${finalRound?'Final results':'Next round'} in a moment${s.game==='answer'?'':`<div class="reveal-track"><i style="--remaining:${Math.max(30,s.results_next_in_ms||0)}ms"></i></div>`}</div>`;}
   else h+=btn('Return home','leaveRoom()');
  }
  let roster=`<section class="players-panel"><div class="players-heading">${s.phase==='lobby'?`Players · ${readyCount} / ${Object.keys(players).length} ready`:'Players'}</div><div class="player-grid${s.game==='repeat'?' repeat-grid':''}${Object.keys(players).length>7?' large-roster':''}">${Object.keys(players).map(k=>playerCard(k,s.phase!=='lobby')).join('')}</div></section>`;
