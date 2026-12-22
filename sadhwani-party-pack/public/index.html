@@ -546,13 +546,14 @@ body[data-game="blackjack"]:not(.tv-mode) main{padding-inline:10px}
 .bj-bet-spot{display:grid;align-content:center;justify-items:center;min-width:112px;min-height:67px;border:1px solid #d7ba767f;border-radius:50%;padding:5px 13px;background:#092b2222;box-shadow:inset 0 0 0 3px #d7ba7621}
 .bj-bet-spot small{font-size:9px;color:#f1dba2;letter-spacing:.13em;font-weight:850}
 .bj-amount output,.bj-bet-spot strong{font-size:29px;line-height:1;font-weight:950;color:#ffe197;min-width:63px;font-variant-numeric:tabular-nums}
-.bj-amount button{background:#183f31;color:#ffdf9b;border:1px solid #e5c66d88;border-radius:10px;min-width:44px;min-height:44px;padding:7px;font-size:21px}
+.bj-amount button{background:#183f31;color:#ffdf9b;border:1px solid #e5c66d88;border-radius:10px;min-width:62px;min-height:44px;padding:7px 10px;font-size:14px}
 .bj-chips{display:flex;justify-content:center;align-items:center;gap:clamp(6px,2.8vw,13px);flex-wrap:wrap;padding:2px 0}
 .bj-chips button{--chip-color:#b63838;--chip-dark:#7b1d23;display:grid;place-items:center;width:clamp(48px,14vw,59px);height:clamp(48px,14vw,59px);min-width:0;min-height:48px;padding:0;border:5px dashed #f5e6c7;border-radius:50%;background:radial-gradient(circle at 33% 27%,#ffffff33,transparent 47%),var(--chip-color);box-shadow:0 3px 0 var(--chip-dark),0 5px 8px #001812b3,inset 0 0 0 2px #f5e6c74d;color:#fff8e8;font-size:15px;font-weight:950;line-height:1;text-shadow:0 1px 2px #000}
 .bj-chips button.chip-50{--chip-color:#296eae;--chip-dark:#16426d}
 .bj-chips button.chip-100{--chip-color:#1e1d25;--chip-dark:#07070a}
 .bj-chips button.chip-250{--chip-color:#8652b0;--chip-dark:#4f2a76}
-.bj-chips button[aria-pressed="true"]{outline:2px solid #ffde83;outline-offset:3px;transform:translateY(-2px);box-shadow:0 3px 0 var(--chip-dark),0 0 16px #ffd97766,inset 0 0 0 2px #f5e6c79c}
+.bj-chips button:active:not(:disabled){transform:translateY(2px);box-shadow:0 1px 0 var(--chip-dark),0 0 12px #ffd97766,inset 0 0 0 2px #f5e6c79c}
+.bj-chips button:disabled{opacity:.35}
 .bj-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
 .bj-actions button,.bj-main-button{background:linear-gradient(145deg,#ffdb86,#d5aa53);color:#14291b;border:1px solid #ffe0a0;min-height:44px;padding:8px 10px;font-weight:900;font-size:14px}
 .bj-actions button.secondary,.bj-mobile-table button.secondary{background:#164434;color:#eaf4de;border:1px solid #789575}
@@ -698,9 +699,9 @@ function home(){clearTimeout(revealTimer);clearPhotoClock();photoPreloads=null;s
 function setHomeBusy(value){busy=value;document.querySelectorAll('.home-panel button').forEach(b=>b.disabled=value)}
 async function create(game){
  if(busy||session||homePage!=='host'||!['picture','answer','repeat','blackjack'].includes(game))return;
- setHomeBusy(true);soundEnabled=true;unlockSound();primeCues();musicEnabled=true;startMusic();
+ setHomeBusy(true);soundEnabled=true;unlockSound();primeCues();musicEnabled=true;startMusic(game);
  const v=await api('create',{game});setHomeBusy(false);
- if(v){eventCursor=0;save({...v,screen:true})}else{stopMusic(true);soundEnabled=false}
+ if(v){eventCursor=0;save({...v,screen:true,game})}else{stopMusic(true);soundEnabled=false}
 }
 async function join(){
  if(busy||session||homePage!=='join')return;
@@ -719,17 +720,30 @@ function unlockSound(){
 }
 function updateSoundButton(){const b=$('sound');if(!b)return;b.hidden=!session;b.textContent=soundEnabled?(audioContext?.state==='running'?'Sound on':'Enable sound'):'Sound off';b.setAttribute('aria-pressed',String(soundEnabled&&audioContext?.state==='running'))}
 function toggleSound(){if(soundEnabled&&audioContext?.state==='running'){soundEnabled=false;stopAllCues()}else{soundEnabled=true;unlockSound();if(session?.screen){primeCues();syncCinematicAudio(state)}}updateSoundButton()}
-const music=$('background-music'), MUSIC_VOLUME=.19;let duckUntil=0;
+const music=$('background-music'), MUSIC_VOLUME=.19;let duckUntil=0,musicTrack='/audio/background.mp3';
+function selectMusic(game){
+ const track=game==='blackjack'?'/audio/casino-background.mp3':'/audio/background.mp3';
+ if(track===musicTrack)return false;
+ clearTimeout(musicDuckTimer);duckUntil=0;music.pause();musicTrack=track;music.src=track;return true;
+}
+function syncRoomMusic(s){
+ if(!session?.screen)return;
+ const wasKnown=Boolean(session.game),changed=selectMusic(s.game);
+ if(session.game!==s.game){session.game=s.game;localStorage.setItem('partySession',JSON.stringify(session))}
+ // Legacy saved TV sessions learn the game from the server before playing.
+ if(musicEnabled&&(changed||!wasKnown))startMusic();
+}
 function updateMusicButton(){
  const b=$('music');if(!b)return;
  b.hidden=!session?.screen;b.textContent=musicEnabled?(music.paused?'Enable music':'Music on'):'Music off';b.setAttribute('aria-pressed',String(musicEnabled&&!music.paused));
 }
-function startMusic(){
+function startMusic(game){
  if(!musicEnabled)return;
+ if(game)selectMusic(game);
  music.volume=MUSIC_VOLUME;const playback=music.play();if(playback?.catch)playback.catch(()=>updateMusicButton());updateMusicButton();
 }
 function stopMusic(reset=false){musicEnabled=false;clearTimeout(musicDuckTimer);duckUntil=0;music.pause();if(reset)try{music.currentTime=0}catch(e){}updateMusicButton()}
-function toggleMusic(){if(musicEnabled&&!music.paused)stopMusic();else{musicEnabled=true;startMusic()}updateMusicButton()}
+function toggleMusic(){if(!session?.screen)return;if(musicEnabled&&!music.paused)stopMusic();else{musicEnabled=true;startMusic(state?.game||session.game)}updateMusicButton()}
 function duckMusic(ms=750){if(!musicEnabled||music.paused)return;clearTimeout(musicDuckTimer);music.volume=.055;duckUntil=Math.max(duckUntil,performance.now()+ms);musicDuckTimer=setTimeout(()=>{duckUntil=0;music.volume=MUSIC_VOLUME},Math.max(0,duckUntil-performance.now()))}
 for(const evt of ['playing','pause','error'])music.addEventListener(evt,updateMusicButton);
 const DEFAULT_ROUNDS=5,MIN_ROUNDS=1,MAX_ROUNDS=20;
@@ -945,7 +959,8 @@ function scheduleReveal(s){
  if(Number.isFinite(ms))revealTimer=setTimeout(poll,Math.max(40,ms+30));
 }
 // Blackjack views are separate from the prompt-based games. Only TV receives every seat.
-let bjDraftKey=null,bjDraftAmount=50,bjBetDeadline=0;
+const BJ_CHIP_VALUES=[10,50,100,250];
+let bjDraftKey=null,bjDraftAmount=0,bjDraftChips=[],bjBetDeadline=0;
 function syncBjBetClock(s,previous){
  if(s.game==='blackjack'&&s.phase==='bj_bet'){
   if(s!==previous)bjBetDeadline=performance.now()+(s.blackjack.next_in_ms??15000);
@@ -1045,9 +1060,15 @@ function bjArcSeats(seats){
  }).join('');
 }
 function bjBetLimit(s){const b=s.blackjack,seat=b.seats[s.me];return Math.floor((seat?.chips||0)/b.bet_step)*b.bet_step}
-function adjustBjBet(delta,absolute=false){
- const s=state;if(!s||s.game!=='blackjack'||s.phase!=='bj_bet'||busy||s.blackjack.seats[s.me]?.status!=='pending')return;
- bjDraftAmount=Math.max(s.blackjack.min_bet,Math.min(bjBetLimit(s),absolute?delta:bjDraftAmount+delta));last='';show(s);
+function editBjDraft(action,value){
+ const s=state;if(!s||session?.screen||s.game!=='blackjack'||s.phase!=='bj_bet'||busy||s.blackjack.seats[s.me]?.status!=='pending')return;
+ if(action==='add'){
+  if(!BJ_CHIP_VALUES.includes(value)||bjDraftAmount+value>bjBetLimit(s))return;
+  bjDraftChips.push(value);
+ }else if(action==='undo')bjDraftChips.pop();
+ else if(action==='reset')bjDraftChips=[];
+ else return;
+ bjDraftAmount=bjDraftChips.reduce((sum,chip)=>sum+chip,0);last='';show(s);
 }
 function placeBjBet(amount){
  if(state?.phase==='bj_bet')act('bj_bet',{amount,hand_id:state.blackjack.hand_id});
@@ -1077,10 +1098,12 @@ function renderBlackjack(s,prev,tv,host){
   h+='<h1>Dealing in '+s.countdown+'</h1><p>Get ready to place your first bet.</p>';
  }else if(s.phase==='bj_bet'){
   h+='<div class="bj-bet-timer">'+bjBetClock()+'<span>Time to bet</span></div>';
-  if(bjDraftKey!==b.hand_id){bjDraftKey=b.hand_id;bjDraftAmount=Math.min(50,bjBetLimit(s))}
+  if(bjDraftKey!==b.hand_id){bjDraftKey=b.hand_id;bjDraftAmount=0;bjDraftChips=[]}
   if(seat?.status==='pending'){
-   bjDraftAmount=Math.max(b.min_bet,Math.min(bjBetLimit(s),bjDraftAmount));
-   h+='<h2>Place your bet</h2><div class="bj-amount"><button aria-label="Decrease bet" onclick="adjustBjBet(-10)" '+(bjDraftAmount<=b.min_bet?'disabled':'')+'>−</button><div class="bj-bet-spot"><small>YOUR BET</small><output aria-live="polite">'+bjNumber(bjDraftAmount)+'</output></div><button aria-label="Increase bet" onclick="adjustBjBet(10)" '+(bjDraftAmount>=bjBetLimit(s)?'disabled':'')+'>+</button></div><div class="bj-chips" role="group" aria-label="Bet amounts">'+[10,50,100,250].map(n=>'<button class="chip-'+n+'" aria-label="Bet '+n+' chips" aria-pressed="'+(bjDraftAmount===n)+'" onclick="adjustBjBet('+n+',true)" '+(n>bjBetLimit(s)?'disabled':'')+'>'+n+'</button>').join('')+'</div><div class="bj-actions"><button onclick="placeBjBet(bjDraftAmount)">Bet</button><button class="secondary" onclick="placeBjBet(0)">Sit out</button></div>';
+   const limit=bjBetLimit(s);
+   // Keep the chip history and total consistent if a refreshed balance changes.
+   while(bjDraftAmount>limit&&bjDraftChips.length)bjDraftAmount-=bjDraftChips.pop();
+   h+='<h2>Place your bet</h2><div class="bj-amount"><button onclick="editBjDraft(\'reset\')" '+(!bjDraftChips.length?'disabled':'')+'>Reset</button><div class="bj-bet-spot"><small>YOUR BET</small><output aria-live="polite">'+bjNumber(bjDraftAmount)+'</output></div><button onclick="editBjDraft(\'undo\')" '+(!bjDraftChips.length?'disabled':'')+'>Undo</button></div><div class="bj-chips" role="group" aria-label="Add betting chips">'+BJ_CHIP_VALUES.map(n=>'<button class="chip-'+n+'" aria-label="Add '+n+' chips" onclick="editBjDraft(\'add\','+n+')" '+(bjDraftAmount+n>limit?'disabled':'')+'>'+n+'</button>').join('')+'</div><div class="bj-actions"><button onclick="placeBjBet(bjDraftAmount)" '+(bjDraftAmount<b.min_bet?'disabled':'')+'>Bet</button><button class="secondary" onclick="placeBjBet(0)">Sit out</button></div>';
   }else if(seat?.status==='ready')h+='<h2>Bet locked</h2><div class="bj-amount"><div class="bj-bet-spot"><small>YOUR BET</small><strong>'+bjNumber(seat.hands[0].bet)+'</strong></div></div><p>Waiting for the other players.</p>';
   else h+='<h2>'+(seat?.status==='broke'?'No chips to bet':'Sitting this hand out')+'</h2><p>Watch the table on TV.</p>';
   
@@ -1111,7 +1134,7 @@ function show(s){
   const wait=photoClock.start+photoClock.duration*photoClock.order.length-performance.now();
   if(wait>0&&wait<=1000){clearTimeout(photoExitTimer);photoExitTimer=setTimeout(()=>show(s),wait+4);return}
  }
- const previous=state;state=s;syncBjBetClock(s,previous);stateReceivedAt=performance.now();syncPhotoClock(s);scheduleReveal(s);const activity=playStateSounds(s);updateSoundButton();updateMusicButton();updateManage(s);
+ const previous=state;state=s;syncRoomMusic(s);syncBjBetClock(s,previous);stateReceivedAt=performance.now();syncPhotoClock(s);scheduleReveal(s);const activity=playStateSounds(s);updateSoundButton();updateMusicButton();updateManage(s);
  const photoPhase=s.game==='picture'&&s.phase==='answer_reveal';
  let signature=JSON.stringify({...s,blackjack:s.blackjack?{...s.blackjack,next_in_ms:undefined}:undefined,index:photoPhase?undefined:s.index,answers:photoPhase?undefined:s.answers,revealed_vote_count:photoPhase?undefined:s.revealed_vote_count,reveal_reaction:photoPhase?undefined:s.reveal_reaction,reveal_elapsed_ms:undefined,reveal_next_in_ms:undefined,countdown_next_in_ms:undefined,results_next_in_ms:undefined,results_elapsed_ms:undefined,champion_elapsed_ms:undefined,stage_elapsed_ms:undefined,stage_next_in_ms:undefined,events:undefined,event_seq:undefined,players:Object.fromEntries(Object.entries(s.players).map(([k,v])=>[k,{...v,seen:0}]))});
  if(signature===last)return;
@@ -1236,4 +1259,4 @@ function show(s){
  if(old&&$('textanswer'))$('textanswer').value=old;
  if(oldfile&&$('file')){let dt=new DataTransfer();dt.items.add(oldfile);$('file').files=dt.files}
 }
-async function upload(){let f=$('file').files[0];if(!f)return;try{let im=await createImageBitmap(f),c=document.createElement('canvas'),scale=Math.min(1,1400/Math.max(im.width,im.height));c.width=im.width*scale;c.height=im.height*scale;c.getContext('2d').drawImage(im,0,0,c.width,c.height);act('submit',{value:c.toDataURL('image/jpeg',.85)})}catch(e){$('error').textContent='Could not read image. Try JPEG or PNG.'}}if(session){soundEnabled=Boolean(session.screen);musicEnabled=Boolean(session.screen);if(musicEnabled)startMusic();poll()}else home();</script></body></html>
+async function upload(){let f=$('file').files[0];if(!f)return;try{let im=await createImageBitmap(f),c=document.createElement('canvas'),scale=Math.min(1,1400/Math.max(im.width,im.height));c.width=im.width*scale;c.height=im.height*scale;c.getContext('2d').drawImage(im,0,0,c.width,c.height);act('submit',{value:c.toDataURL('image/jpeg',.85)})}catch(e){$('error').textContent='Could not read image. Try JPEG or PNG.'}}if(session){soundEnabled=Boolean(session.screen);musicEnabled=Boolean(session.screen);if(musicEnabled&&session.game)startMusic(session.game);poll()}else home();</script></body></html>

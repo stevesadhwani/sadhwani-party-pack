@@ -8,6 +8,8 @@ rooms={}; lock=threading.RLock()
 # The audio is stored in compact chunks so it can be deployed with the game.
 MUSIC_PARTS=sorted(Path('audio').glob('loop.part*'))
 MUSIC_BYTES=b''.join(p.read_bytes() for p in MUSIC_PARTS)
+CASINO_MUSIC_PARTS=sorted(Path('audio').glob('casino.part*'))
+CASINO_MUSIC_BYTES=b''.join(p.read_bytes() for p in CASINO_MUSIC_PARTS)
 HOST_TIMEOUT = 15  # seconds without a player heartbeat
 ANSWER_REVEAL_SECONDS = 4
 PHOTO_REVEAL_SECONDS = ANSWER_REVEAL_SECONDS
@@ -314,6 +316,9 @@ class Handler(SimpleHTTPRequestHandler):
   if path=='/audio/background.mp3':
    if not MUSIC_BYTES:self.send_error(404);return True
    self.serve_asset(MUSIC_BYTES,'audio/mpeg',head,'public, max-age=86400',True);return True
+  if path=='/audio/casino-background.mp3':
+   if not CASINO_MUSIC_BYTES:self.send_error(404);return True
+   self.serve_asset(CASINO_MUSIC_BYTES,'audio/mpeg',head,'public, max-age=86400',True);return True
   if not path.startswith('/media/'):return False
   try:
    _,_,code,prompt_id,player=path.split('/')

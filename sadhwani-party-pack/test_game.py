@@ -640,6 +640,19 @@ class GameTests(unittest.TestCase):
             with urlopen(self.base+path,timeout=3) as r:
                 self.assertEqual(r.headers['Content-Type'],'audio/mpeg')
                 self.assertGreater(len(r.read()),1000)
+        # Verify the complete casino track is separately available to the TV,
+        # including HTTP range support for seeking/looping in the browser.
+        for path, data in (('/audio/background.mp3',server.MUSIC_BYTES),
+                           ('/audio/casino-background.mp3',server.CASINO_MUSIC_BYTES)):
+            self.assertGreater(len(data),1_000_000)
+            with urlopen(Request(self.base+path,method='HEAD'),timeout=3) as r:
+                self.assertEqual(r.headers['Content-Type'],'audio/mpeg')
+                self.assertEqual(int(r.headers['Content-Length']),len(data))
+                self.assertEqual(r.headers['Accept-Ranges'],'bytes')
+            with urlopen(Request(self.base+path,headers={'Range':'bytes=0-1023'}),timeout=3) as r:
+                self.assertEqual(r.status,206)
+                self.assertEqual(r.read(),data[:1024])
+        self.assertNotEqual(server.MUSIC_BYTES,server.CASINO_MUSIC_BYTES)
 
 
 if __name__ == '__main__':

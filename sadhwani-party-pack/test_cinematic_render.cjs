@@ -1,6 +1,7 @@
 const vm=require('node:vm'),fs=require('node:fs'),assert=require('node:assert/strict');
 const fakeNode=()=>({innerHTML:'',firstChild:null,children:[],replaceChildren(...children){this.children=children;this.firstChild=children[0]||null},querySelector(){return this.frame||(this.frame=fakeNode())}});
 const nodes=Object.fromEntries(['app','code','error','host-indicator','manage','sound','music','background-music','player-dialog','manage-list'].map(k=>[k,{innerHTML:'',textContent:'',hidden:false,open:false,setAttribute(){},close(){this.open=false},pause(){},play(){return Promise.resolve()},addEventListener(){}}]));
+Object.assign(nodes['background-music'],{src:'/audio/background.mp3',paused:true,plays:[],pause(){this.paused=true},play(){this.paused=false;this.plays.push(this.src);return Promise.resolve()}});
 nodes['photo-slot']=fakeNode();
 let time=1000;const soundStarts=[];
 const duration=JSON.parse(fs.readFileSync(require('node:path').join(__dirname,'public/audio/cues/durations.json'),'utf8'));
@@ -179,8 +180,23 @@ async function run(s,screen=true){ctx.snap=s;ctx.isTV=screen;vm.runInContext('se
  assert(h.includes('bj-balance-value">640 <small>chips'));
  assert(!h.includes('bj-turn-arrow'));assert(!h.includes('Total bet'));
  h=await run({...bjBase,phase:'bj_bet',me:'seat0',blackjack:privateB},false);
- assert(h.includes('class="bj-mobile-table"'));assert(!h.includes('bj-mobile-panel'));assert(h.includes('class="bj-bet-spot"'));assert(h.includes('class="chip-50" aria-label="Bet 50 chips" aria-pressed="true"'));assert(h.includes('Place your bet'));assert(h.includes('placeBjBet(bjDraftAmount)'));assert(h.includes('>Bet</button>'));assert(h.includes('bj-bet-countdown'));assert(h.includes('Sit out'));assert(!h.includes('Guest 1'));
- vm.runInContext('adjustBjBet(100,true)',ctx);assert(nodes.app.innerHTML.includes('>100</output>'));
+ assert(h.includes('class="bj-mobile-table"'));assert(!h.includes('bj-mobile-panel'));assert(h.includes('class="bj-bet-spot"'));assert(h.includes('class="chip-50" aria-label="Add 50 chips"'));assert(h.includes('Place your bet'));assert(h.includes('placeBjBet(bjDraftAmount)'));assert(h.includes('>Bet</button>'));assert(h.includes('bj-bet-countdown'));assert(h.includes('Sit out'));assert(!h.includes('Guest 1'));
+ assert(h.includes('>0</output>'));assert(h.includes('disabled>Reset'));assert(h.includes('disabled>Undo'));assert(h.includes('placeBjBet(bjDraftAmount)" disabled'));
+ assert(!h.includes('Increase bet'));assert(!h.includes('Decrease bet'));
+ vm.runInContext("editBjDraft('add',50);editBjDraft('add',50);editBjDraft('add',10)",ctx);
+ assert(nodes.app.innerHTML.includes('>110</output>'));
+ // Polling the same hand preserves both the total and the individual chip history.
+ h=await run({...bjBase,phase:'bj_bet',me:'seat0',blackjack:{...privateB,next_in_ms:12000}},false);
+ assert(h.includes('>110</output>'));
+ vm.runInContext("editBjDraft('undo')",ctx);assert(nodes.app.innerHTML.includes('>100</output>'));
+ vm.runInContext("editBjDraft('undo')",ctx);assert(nodes.app.innerHTML.includes('>50</output>'));
+ vm.runInContext("editBjDraft('reset');editBjDraft('undo')",ctx);assert(nodes.app.innerHTML.includes('>0</output>'));
+ vm.runInContext("editBjDraft('add',250);editBjDraft('add',250);editBjDraft('add',250);editBjDraft('add',250);editBjDraft('add',10)",ctx);
+ assert(nodes.app.innerHTML.includes('>1,000</output>'));
+ assert(nodes.app.innerHTML.includes("editBjDraft('add',10)\" disabled"));
+ vm.runInContext("editBjDraft('undo')",ctx);assert(nodes.app.innerHTML.includes('>750</output>'));
+ h=await run({...bjBase,phase:'bj_bet',me:'seat0',blackjack:{...privateB,hand_id:'new-hand'}},false);
+ assert(h.includes('>0</output>'));
  const hands=Object.fromEntries(Object.keys(tablePlayers).map((k,i)=>[k,{chips:950,status:'playing',hands:[{cards:i===0?['8S','8H']:['KS','9C'],bet:50,status:'playing',total:i===0?16:19,soft:false,outcome:null,net:null}]}]));
  const playing={...b,seats:hands,dealer:['6D',null],dealer_total:6,dealer_hidden:true,turn:'seat0',turn_hand:0,version:2,ready_count:5,bet_count:5,moves:[]};
  h=await run({...bjBase,phase:'bj_play',blackjack:playing});
@@ -233,8 +249,24 @@ async function run(s,screen=true){ctx.snap=s;ctx.isTV=screen;vm.runInContext('se
  assert.equal(vm.runInContext("joinRequests[1][0]",ctx),'create');
  assert.equal(vm.runInContext("joinRequests[1][1].game",ctx),'answer');
  assert.equal(vm.runInContext("session.screen",ctx),true);
+ assert.equal(nodes['background-music'].plays.at(-1),'/audio/background.mp3');
  vm.runInContext("home();showHomePage('host')",ctx);
  await vm.runInContext("create('blackjack')",ctx);
  assert.equal(vm.runInContext("joinRequests[2][1].game",ctx),'blackjack');
+ assert.equal(nodes['background-music'].plays.at(-1),'/audio/casino-background.mp3');
+ assert.equal(vm.runInContext("session.game",ctx),'blackjack');
+ // Polling the same game doesn't restart the music; older saved sessions
+ // learn the actual game on first state, and phones never switch or play it.
+ let musicPlays=nodes['background-music'].plays.length;
+ vm.runInContext("syncRoomMusic({game:'blackjack'})",ctx);
+ assert.equal(nodes['background-music'].plays.length,musicPlays);
+ vm.runInContext("session={screen:true};selectMusic('answer');syncRoomMusic({game:'blackjack'})",ctx);
+ assert.equal(nodes['background-music'].plays.at(-1),'/audio/casino-background.mp3');
+ musicPlays=nodes['background-music'].plays.length;
+ vm.runInContext("session={screen:false};syncRoomMusic({game:'answer'})",ctx);
+ assert.equal(nodes['background-music'].plays.length,musicPlays);
+ vm.runInContext("home();showHomePage('host')",ctx);
+ await vm.runInContext("create('repeat')",ctx);
+ assert.equal(nodes['background-music'].plays.at(-1),'/audio/background.mp3');
  console.log('PASS: intro host sprite, full ordered cue scheduling, no repeat cues on polls, submission and vote bounce indicators, title cards, per-answer animated reveal & escaping, score increment, winner announcement, tap-to-vote, green completion cards, instant character claim, once-only join whoosh, phone silent, blackjack five-seat TV and felt-overlay controls plus private mobile controls, new game creation.');
 })().catch(e=>{console.error(e);process.exitCode=1});
