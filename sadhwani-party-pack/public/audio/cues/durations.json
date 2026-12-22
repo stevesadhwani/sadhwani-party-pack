@@ -8,5 +8,16 @@
   "good-round-2": 4.032,
   "good-round-3": 4.776,
   "good-round-4": 5.856,
-  "good-round-5": 3.168
+  "good-round-5": 3.168,
+  "time-to-vote-2": 4.8,
+  "time-to-vote-3": 3.888,
+  "time-to-vote-4": 3.84,
+  "time-to-vote-5": 8.016,
+  "winner-1": 4.848,
+  "winner-2": 7.152,
+  "winner-3": 6.744,
+  "winner-4": 6.744,
+  "winner-5": 6.744,
+  "good-answer": 1.296,
+  "bad-answer1": 1.56
 }
