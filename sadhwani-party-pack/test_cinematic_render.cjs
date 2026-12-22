@@ -54,6 +54,25 @@ async function run(s,screen=true){ctx.snap=s;ctx.isTV=screen;vm.runInContext('se
  assert.equal((h.match(/<button type="button" class="tile vote-tile answer-vote-card"/g)||[]).length,0);assert(h.includes('Your vote'));assert.equal((h.match(/is-complete/g)||[]).length,1);assert(!h.includes('Answer submitted'));
  h=await run({...base,game:'picture',phase:'judge',me:'a',answers:{a:'/media/own.png',b:'/media/other.png',c:'/media/third.png'},order:['a','b','c'],submitted:['a','b','c']},false);
  assert(!h.includes('/media/own.png'));assert(h.includes('/media/other.png'));
+ // No Repeats has its own host photo, waveform-driven narration and recap audio.
+ n=soundStarts.length;
+ h=await run({...base,game:'repeat',phase:'host_intro',prompt_id:null});
+ assert(h.includes('repeat-host-sprite'));assert(h.includes('id="host-wave"'));assert(h.includes('No Repeats'));
+ assert.deepEqual(soundStarts.slice(n).map(x=>x.name),['woosh-big','dont-repeat-me-intro']);
+ assert(soundStarts.at(-1).at>soundStarts.at(-2).at+.9);
+ n=soundStarts.length;
+ await run({...base,game:'repeat',phase:'host_intro',prompt_id:null,stage_elapsed_ms:300});
+ assert.equal(soundStarts.length,n);
+ h=await run({...base,game:'repeat',phase:'host_intro',prompt_id:null,me:'a'},false);
+ assert(h.includes('Watch the TV'));assert(!h.includes('id="host-sprite"'));assert.equal(soundStarts.length,n);
+ for(const [i,cue] of ['survived','survived2','lost-life1','survived3'].entries()){
+  const loss=cue==='lost-life1',recap={...base,game:'repeat',phase:'results',prompt_id:'repeat-recap-'+i,answers:{a:'Canada',b:'USA',c:'Mexico'},order:['a','b','c'],winners:['a','b','c'],winner_cue:cue,life_losses:loss?['a']:[],results_elapsed_ms:0,results_next_in_ms:11000};
+  n=soundStarts.length;h=await run(recap);
+  assert(h.includes(loss?'Survival update':'Everyone survives!'));
+  assert.deepEqual(soundStarts.slice(n).map(x=>x.name),[cue]);
+  await run({...recap,results_elapsed_ms:200});assert.equal(soundStarts.length,n+1);
+  await run({...recap,me:'a'},false);assert.equal(soundStarts.length,n+1);
+ }
  // No Repeats uses the same cinematic card, four-second audio slots and reaction cues.
  const repeat={...base,game:'repeat',phase:'reveal',prompt_id:'repeat-round',order:['a','b','c'],marked:['a','b'],submitted:['a','b','c'],reveal_interval_ms:4000,reveal_reaction_delay_ms:1000};
  n=soundStarts.length;

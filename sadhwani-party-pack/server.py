@@ -41,6 +41,8 @@ VOTE_CUES = ('time-to-vote',) + tuple(f'time-to-vote-{n}' for n in range(2,6))
 WINNER_CUES = tuple(f'good-round-{n}' for n in range(1,6))
 CHAMPION_CUES = tuple(f'winner-{n}' for n in range(1,6))
 PHOTO_ROUND_CUES = tuple(f'photo-nextround{n}' for n in range(1,5))
+SURVIVAL_CUES = ('survived','survived2','survived3')
+HOST_INTRO_CUES = {'picture':'picture-this-intro','answer':'good-answer-host','repeat':'dont-repeat-me-intro'}
 def next_cue(r,kind,cues):
  # Advance only when the cue is used, and retain the cursor through rematches.
  cursors=r.setdefault('cue_cursors',{})
@@ -48,12 +50,12 @@ def next_cue(r,kind,cues):
  cursors[kind]=(index+1)%len(cues)
  return cues[index]
 def stage_duration(r):
- if r['phase']=='host_intro' and r['game']=='picture':
-  return AUDIO_LEAD_SECONDS+CUE_SECONDS['woosh-big']+CUE_SECONDS['picture-this-intro']+2
+ if r['phase']=='host_intro':
+  return AUDIO_LEAD_SECONDS+CUE_SECONDS['woosh-big']+CUE_SECONDS[HOST_INTRO_CUES[r['game']]]+2
  if r['phase']=='vote_intro':
   return AUDIO_LEAD_SECONDS+CUE_SECONDS[r['vote_cue']]+1
  return TIMED_ANSWER_STAGES[r['phase']]
-HOST_ART = {f'/art/{name}.webp':Path(f'art/{name}.webp').read_bytes() for name in ('answer-host','picture-host')}
+HOST_ART = {f'/art/{name}.webp':Path(f'art/{name}.webp').read_bytes() for name in ('answer-host','picture-host','repeat-host')}
 AUDIO_CUES = {f'/audio/cues/{name}.mp3':Path(f'audio/cues/{name}.mp3').read_bytes() for name in CUE_SECONDS}
 CHARACTERS = ("truck","burger","dumbbell","slot","bookworm","buck","trout","bette","mole")
 CHARACTER_ART = {f'/art/characters/{c}.webp':Path(f'art/characters/{c}.webp').read_bytes() for c in CHARACTERS}
@@ -127,11 +129,13 @@ def next_round(r):
  else:r['round']+=1;prompt(r)
 def results_duration(r):
  cue=r.get('winner_cue')
+ if r['game']=='repeat' and cue:
+  return max(RESULTS_SECONDS,AUDIO_LEAD_SECONDS+CUE_SECONDS[cue]+2)
  return AUDIO_LEAD_SECONDS + CUE_SECONDS[cue] + 2 if r['game'] in VOTING_GAMES and cue else RESULTS_SECONDS
 def tick(r):
  now=time.monotonic()
  if r['phase']=='countdown' and now>=r['countdown_started']+COUNTDOWN_SECONDS:
-  if r['game'] in VOTING_GAMES:answer_stage(r,'host_intro')
+  if r['game'] in HOST_INTRO_CUES:answer_stage(r,'host_intro')
   elif r['game']=='blackjack':BJ.start_hand(r);event(r,'kickoff')
   else:prompt(r);event(r,'kickoff')
  elif r['game']=='blackjack' and r['phase'].startswith('bj_'):
@@ -212,6 +216,8 @@ def finish(r):
   r['tie']=len(eliminated)==len(alive)
   r['life_losses']=[p for p in alive if p in marked] if not r['tie'] else []
   for p in r['life_losses']:r['players'][p]['lives']-=1
+  # Select the recap from actual deductions, not tentative duplicate marks.
+  r['winner_cue']='lost-life1' if r['life_losses'] else next_cue(r,'survival',SURVIVAL_CUES)
   r['winners']=[p for p,v in r['players'].items() if v['lives']>0]
  r['phase']='results';r['results_started']=time.monotonic()
 def online(player, now=None):

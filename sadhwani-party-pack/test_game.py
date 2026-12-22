@@ -71,9 +71,9 @@ class GameTests(unittest.TestCase):
         self.request('start', players[0])
         self.fast_forward(tv, 'countdown_started', server.COUNTDOWN_SECONDS + .1)
         s = self.request('state', tv)
-        if s['game'] in server.VOTING_GAMES:
+        if s['game'] in server.HOST_INTRO_CUES:
             self.assertEqual(s['phase'], 'host_intro')
-            cue = 'picture-this-intro' if s['game']=='picture' else 'good-answer-host'
+            cue = server.HOST_INTRO_CUES[s['game']]
             self.assertAlmostEqual(s['stage_duration_ms']/1000, server.AUDIO_LEAD_SECONDS + server.CUE_SECONDS['woosh-big'] + server.CUE_SECONDS[cue] + 2, places=3)
             self.assertEqual(s['prompt'], '')
             self.fast_forward(tv, 'stage_started', server.stage_duration(server.rooms[tv['code']]) + .1)
@@ -369,7 +369,7 @@ class GameTests(unittest.TestCase):
                 self.assertEqual(self.player_ids(players),ids)
                 self.fast_forward(tv,'countdown_started',server.COUNTDOWN_SECONDS+.1)
                 s=self.request('state',tv)
-                if game in server.VOTING_GAMES:
+                if game in server.HOST_INTRO_CUES:
                     self.assertEqual(s['phase'],'host_intro')
                     self.fast_forward(tv,'stage_started',server.stage_duration(server.rooms[tv['code']])+.1)
                     s=self.request('state',tv)
@@ -449,6 +449,41 @@ class GameTests(unittest.TestCase):
         s = self.request('finish', players[0])
         self.assertEqual([s['players'][k]['lives'] for k in ids], [2, 2, 3])
         self.assertEqual([s['players'][k]['score'] for k in ids], [0, 0, 0])
+
+    def test_repeat_recap_audio_sequence_actual_losses_and_rematch(self):
+        tv,players=self.room('repeat',3)
+        self.request('set_lives',players[0],lives=1)
+        self.start(tv,players)
+        ids=self.player_ids(players)
+        room=server.rooms[tv['code']]
+        def recap(values,expected,losses=(),tie=False):
+            for p,value in zip(players,values):self.request('submit',p,value=value)
+            self.fast_forward(tv,'reveal_started',3*server.REPEAT_REVEAL_SECONDS+.1)
+            self.assertEqual(self.request('state',tv)['phase'],'judge')
+            s=self.request('finish',players[0])
+            self.assertEqual(s['phase'],'results')
+            self.assertEqual(s['winner_cue'],expected)
+            self.assertEqual(s['life_losses'],list(losses))
+            self.assertEqual(s['tie'],tie)
+            duration=server.AUDIO_LEAD_SECONDS+server.CUE_SECONDS[expected]+2
+            self.assertAlmostEqual(s['results_duration_ms']/1000,max(5,duration),places=3)
+            self.fast_forward(tv,'results_started',duration-.25)
+            pending=self.request('state',tv)
+            self.assertEqual(pending['phase'],'results')
+            self.assertEqual(pending['winner_cue'],expected)
+            self.fast_forward(tv,'results_started',duration+.1)
+            return self.request('state',tv)
+        self.assertEqual(recap(('one','two','three'),'survived')['phase'],'submit')
+        self.assertEqual(recap(('same','same','same'),'survived2',tie=True)['phase'],'submit')
+        # Two players lose their last life: the loss audio plays before the champion.
+        self.assertEqual(recap(('same','same','different'),'lost-life1',ids[:2])['phase'],'end')
+        self.request('rematch',players[0])
+        self.fast_forward(tv,'countdown_started',server.COUNTDOWN_SECONDS+.1)
+        self.assertEqual(self.request('state',tv)['phase'],'host_intro')
+        self.fast_forward(tv,'stage_started',server.stage_duration(room)+.1)
+        self.assertEqual(self.request('state',tv)['phase'],'submit')
+        self.assertEqual(recap(('one','two','three'),'survived3')['phase'],'submit')
+        self.assertEqual(recap(('one','two','three'),'survived')['phase'],'submit')
 
     def bj_forward(self,tv,seconds):
         with server.lock:
@@ -630,7 +665,7 @@ class GameTests(unittest.TestCase):
     def test_assets_and_prompts(self):
         for game in ('picture', 'answer', 'repeat'):
             self.assertGreaterEqual(len(set(server.BANK[game])), 2000)
-        for path in ['/art/answer.webp','/art/answer-host.webp','/art/picture-host.webp','/art/party-night.webp','/art/blackjack.webp','/art/blackjack-tv-curve.webp','/art/blackjack-mobile.webp'] + list(server.CHARACTER_ART):
+        for path in ['/art/answer.webp','/art/answer-host.webp','/art/picture-host.webp','/art/repeat-host.webp','/art/party-night.webp','/art/blackjack.webp','/art/blackjack-tv-curve.webp','/art/blackjack-mobile.webp'] + list(server.CHARACTER_ART):
             with urlopen(self.base + path, timeout=3) as r:
                 self.assertEqual(r.headers['Content-Type'], 'image/webp')
                 self.assertGreater(len(r.read()), 1000)
