@@ -164,13 +164,9 @@ img{width:100%;max-height:58vh;object-fit:contain;border-radius:12px;display:blo
 .game-menu{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin:20px 0}
 .game-card{padding:0;background:#22243e;color:var(--ink);border:2px solid #ffffff20;overflow:hidden;border-radius:18px;text-align:left;position:relative;display:flex;flex-direction:column;transition:border-color .18s,transform .18s,box-shadow .18s}
 .game-card:hover{transform:translateY(-3px);border-color:#b9ff6490}
-.game-card[aria-pressed="true"]{border-color:var(--lime);box-shadow:0 0 0 3px #b9ff6429}
 .game-card img{aspect-ratio:3/2;max-height:none;object-fit:cover;width:100%;border-radius:0}
 .game-card-copy{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:12px 15px;flex:1;font-size:14px;font-weight:650}
-.game-card[aria-pressed="true"] .game-card-copy{color:var(--lime)}
-.game-card[aria-pressed="true"] .game-card-copy:after{content:"Selected";font-size:10px;text-transform:uppercase;letter-spacing:.07em}
 .home-panel{max-width:970px;margin:20px auto}.home-panel h1{margin-bottom:10px}.home-panel h2{margin-top:0}
-.home-actions{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-top:24px;align-items:start}.home-actions section{margin:0}.home-actions button{width:100%;margin-top:8px}
 .countdown-stage{text-align:center;display:grid;place-items:center;gap:10px;width:100%;padding:26px 0}
 .countdown-number{display:grid;place-items:center;width:clamp(156px,30vw,310px);aspect-ratio:1;border:3px solid var(--lime);border-radius:50%;background:radial-gradient(circle,#b9ff6425,#15162b 70%);font-size:clamp(102px,16vw,210px);font-weight:950;color:var(--lime);line-height:1;box-shadow:0 0 60px #b9ff642a;animation:countPop .85s cubic-bezier(.2,.7,.3,1) both}
 @keyframes countPop{0%{transform:scale(.7);opacity:.15}25%{transform:scale(1.06);opacity:1}100%{transform:scale(1);opacity:1}}
@@ -178,7 +174,7 @@ img{width:100%;max-height:58vh;object-fit:contain;border-radius:12px;display:blo
 .recap-card{display:flex;align-items:center;justify-content:space-between;text-align:left;gap:14px;padding:13px;background:#292b49;border-radius:12px}.recap-card strong{overflow-wrap:anywhere}.recap-card small{display:block;color:var(--muted);margin-top:4px}.recap-state{color:var(--lime);font-weight:800;white-space:nowrap}.recap-state.loss{color:#ffc27c}.recap-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,235px),1fr));gap:8px;width:min(100%,1000px);margin:12px auto}
 dialog{width:min(94vw,490px);max-height:85vh;color:var(--ink);background:#20213b;border:1px solid #ffffff40;border-radius:18px;padding:20px;box-shadow:0 18px 80px #0009}dialog::backdrop{background:#090a18cd;backdrop-filter:blur(4px)}
 .dialog-heading{display:flex;align-items:center;justify-content:space-between;gap:10px}.dialog-heading h2{margin:0;font-size:24px}.manage-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}.manage-row strong{overflow-wrap:anywhere}.manage-row small{display:block;color:var(--muted);margin-top:4px}.manage-row button{color:#ffc1b9;background:#522c40;min-height:38px;font-size:13px;padding:8px 11px}
-@media(max-width:540px){.game-menu{gap:10px}.game-card-copy{padding:9px;font-size:11px;display:block}.game-card[aria-pressed="true"] .game-card-copy:after{display:block;margin-top:4px}.home-actions{grid-template-columns:1fr;gap:10px;margin-top:15px}.header-tool{font-size:10px;padding:6px;min-height:31px}.header-right{gap:5px}.header-right .code{font-size:18px}.home-panel h1{margin:24px 0 16px}}
+@media(max-width:540px){.game-menu{gap:10px}.game-card-copy{padding:9px;font-size:11px;display:block}.header-tool{font-size:10px;padding:6px;min-height:31px}.header-right{gap:5px}.header-right .code{font-size:18px}.home-panel h1{margin:24px 0 16px}}
 @media(prefers-reduced-motion:reduce){.countdown-number{animation:none}}
 
 /* No Repeats: approved glossy heart art and recessed empty-life sockets. */
@@ -400,8 +396,59 @@ button.answer-vote-card:active{transform:scale(.98)}
 @media(max-width:540px){.cinema-host{grid-template-columns:1fr;text-align:center}.host-intro-copy{justify-items:center}.host-sprite{width:min(100%,240px)}.answer-reveal-footer{gap:7px}.answer-votes{padding:7px}.cinematic-answer .written-entry{font-size:clamp(26px,6vw,35px)}}
 @media(prefers-reduced-motion:reduce){.cinema-stage:before,.cinema-stage h1,.cinematic-answer.arriving,.suspense-dots i,.player-card.activity-now,.player-card.activity-now .avatar-frame,.player-card.voted-now{animation:none}.host-sprite{transform:none!important}}
 
+/* Landing: an original game-night hero and two distinct entry paths. */
+body[data-home-page] main{max-width:1240px}
+body[data-home-page] .brand{max-width:none}
+.landing{display:grid;grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr);grid-template-areas:"copy artwork" "actions artwork";gap:28px 42px;align-content:center;align-items:start;min-height:clamp(460px,72vh,720px);padding:34px 0}
+.landing-copy{grid-area:copy;align-self:end}
+.landing-copy h1{margin:0;font-size:clamp(42px,5vw,76px);line-height:1.04;font-weight:900;letter-spacing:-.055em}
+.landing-copy h1 span{color:var(--lime)}
+.landing-art{grid-area:artwork;align-self:center;position:relative;border-radius:24px;overflow:hidden;isolation:isolate;border:1px solid #c5b2ff45;background:#252746;box-shadow:0 25px 70px #090a1caa,0 0 50px #a596ff18}
+.landing-art img{display:block;width:100%;aspect-ratio:3/2;object-fit:cover;object-position:50% 48%;border-radius:0;max-height:none}
+.landing-actions{grid-area:actions;display:grid;gap:13px;align-self:start;max-width:420px}
+.landing-action{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;padding:19px 23px;gap:4px;min-height:80px;text-align:left;border-radius:16px;transition:transform .15s,box-shadow .15s,border-color .15s;font-size:clamp(20px,2.4vw,26px);font-weight:900}
+.landing-action small{font-size:13px;font-weight:650;opacity:.78;line-height:1.25}
+.landing-host{box-shadow:0 8px 24px #b9ff6420}
+.landing-join{color:var(--ink);background:#2b2d4d;border:1px solid #a3a1cf60}
+.landing-action:hover{transform:translateY(-2px);box-shadow:0 8px 24px #b9ff6435}
+.landing-action:active{transform:translateY(0)}
+.home-panel{margin:28px auto;max-width:1080px}
+.home-panel h1{font-size:clamp(34px,5vw,58px);letter-spacing:-.035em;line-height:1.08}
+.home-back{display:inline-flex;align-items:center;gap:10px;color:#e3e0fb;background:#2c2d49;border:1px solid #ffffff24;font-size:14px;min-height:42px;padding:10px 15px}
+.home-back span{font-size:19px;line-height:1}
+.home-host h1{margin:28px 0 20px}
+.home-host .game-menu{margin:0}
+.home-host .game-card{cursor:pointer;min-height:0}
+.home-host .game-card-copy{display:flex;align-items:center;gap:10px;color:#f0effb}
+.game-card-arrow{flex:none;width:9px;height:9px;border-top:2px solid var(--lime);border-right:2px solid var(--lime);transform:rotate(45deg);margin-right:4px}
+.home-join{width:min(100%,470px);margin:30px auto}
+.join-panel{background:linear-gradient(160deg,#323151,#20223d 80%);border:1px solid #b4afd340;border-radius:22px;padding:clamp(20px,4vw,35px);margin:16px 0;box-shadow:0 16px 40px #08091d44}
+.join-panel h1{margin:0 0 26px;font-size:clamp(35px,6vw,48px)}
+.join-form{display:grid;gap:7px}
+.join-form label{font-size:14px;font-weight:750;color:#e4e1f7}
+.join-form input{width:100%;margin:0 0 13px;background:#17192f;min-height:56px;font-size:18px}
+.join-form #room{font-size:34px;font-weight:900;text-align:center;letter-spacing:.24em;font-variant-numeric:tabular-nums}
+.join-form #room::placeholder{color:#8280a8}
+.join-submit{margin-top:6px;min-height:58px;font-size:20px}
+@media(max-width:760px){
+ .landing{grid-template-columns:1fr;grid-template-areas:"copy" "artwork" "actions";min-height:0;padding:26px 0;gap:18px;max-width:540px;margin:0 auto}
+ .landing-copy h1{font-size:clamp(36px,8vw,56px)}
+ .landing-art{border-radius:18px}
+ .landing-art img{aspect-ratio:16/10}
+ .landing-actions{max-width:none;width:100%;gap:10px}
+ .landing-action{padding:14px 18px;min-height:70px}
+ .home-panel{margin:22px auto}
+}
+@media(max-width:420px){
+ .landing{padding:20px 0;gap:14px}
+ .landing-copy h1{font-size:clamp(32px,8.5vw,40px)}
+ .landing-art img{aspect-ratio:16/10}
+ .landing-action{min-height:65px;padding:12px 16px}
+}
+@media(prefers-reduced-motion:reduce){.landing-action,.home-host .game-card{transition:none}}
+
 </style></head><body><main><header><span class="brand">SADHWANI PARTY PACK</span><div class="header-right"><span id="code" class="code"></span><span id="host-indicator" class="host-indicator" hidden>HOST</span><button id="manage" class="header-tool" onclick="openManage()" hidden>Players</button><button id="music" class="header-tool" onclick="toggleMusic()" aria-pressed="false" hidden>Music off</button><button id="sound" class="header-tool" onclick="toggleSound()" aria-pressed="false" hidden>Sound off</button></div></header><div id="error"></div><div id="app"></div></main><audio id="background-music" src="/audio/background.mp3" preload="none" loop></audio><dialog id="player-dialog" aria-labelledby="manage-title"><div class="dialog-heading"><h2 id="manage-title">Manage players</h2><button class="header-tool" onclick="$('player-dialog').close()">Close</button></div><p class="muted">Disconnected players keep their place until you remove them.</p><div id="manage-list"></div></dialog><script>
-const $=id=>document.getElementById(id), app=$('app');let session=JSON.parse(localStorage.getItem('partySession')||'null'), state, last='', busy=false, polling=false, revealTimer=null, requestEpoch=0, selectedGame="picture", eventCursor=null, countdownPlayed=null, audioContext=null, soundEnabled=false, manageSignature="", audioQueue=0, musicEnabled=false, musicDuckTimer=null, photoClock=null, photoExitTimer=null, pendingCharacter=null,stateReceivedAt=0;const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));const btn=(s,a,cl='')=>`<button type="button" class="${cl}" onclick="${a}">${s}</button>`;const title=g=>({picture:'Picture This',answer:'Good Answer!',repeat:'No Repeats'})[g];const isVotingGame=g=>g==='picture'||g==='answer';
+const $=id=>document.getElementById(id), app=$('app');let session=JSON.parse(localStorage.getItem('partySession')||'null'), state, last='', busy=false, polling=false, revealTimer=null, requestEpoch=0, homePage="landing", eventCursor=null, countdownPlayed=null, audioContext=null, soundEnabled=false, manageSignature="", audioQueue=0, musicEnabled=false, musicDuckTimer=null, photoClock=null, photoExitTimer=null, pendingCharacter=null,stateReceivedAt=0;const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));const btn=(s,a,cl='')=>`<button type="button" class="${cl}" onclick="${a}">${s}</button>`;const title=g=>({picture:'Picture This',answer:'Good Answer!',repeat:'No Repeats'})[g];const isVotingGame=g=>g==='picture'||g==='answer';
 const characters={truck:'Box truck',burger:'Gemstone burger',dumbbell:'Iron dumbbell',slot:'Slot machine',bookworm:'Bookworm',buck:'Buck',trout:'Rainbow trout',bette:'Bette the rolling die',mole:'Jewel’s mole'};
 const characterImg=id=>Object.hasOwn(characters,id)?`<img src="/art/characters/${id}.webp" alt="" draggable="false">`:'';
 const avatar=id=>`<span class="avatar-frame${Object.hasOwn(characters,id)?'':' empty'}" aria-hidden="true">${characterImg(id)}</span>`;
@@ -421,10 +468,35 @@ function characterPicker(s){
 }
 
 async function api(action,data={}){try{let res=await fetch('/api/'+action,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...session,...data})}),v=await res.json();if(v.error){if(action==='state'&&['Room not found','Reconnect using your original browser','You were removed from this room.'].includes(v.error)){home();$('error').textContent=v.error==='You were removed from this room.'?v.error:'That room has ended. Create or join a new room.';return null;}throw Error(v.error);}$('error').textContent='';return v}catch(e){$('error').textContent=e.message;return null}}
-function gameCards(){return ['picture','answer','repeat'].map(g=>`<button class="game-card" type="button" data-game="${g}" aria-label="${title(g)}" aria-pressed="${selectedGame===g}" onclick="chooseGame('${g}')"><img src="/art/${g}.webp" alt="${title(g)}"><span class="game-card-copy">${g==='picture'?'Find the funniest photo':g==='answer'?'Write the funniest answer':'Outlast everyone without repeats'}</span></button>`).join('')}
-function chooseGame(g){selectedGame=g;document.querySelectorAll('.game-card').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.game===g)))}
-function home(){clearTimeout(revealTimer);clearPhotoClock();stopAllCues();stopMusic(true);requestEpoch++;document.body.classList.remove('tv-mode');delete document.body.dataset.phase;session=null;state=null;last='';pendingCharacter=null;eventCursor=null;countdownPlayed=null;soundEnabled=false;$('host-indicator').hidden=true;$('manage').hidden=true;$('sound').hidden=true;$('music').hidden=true;if($('player-dialog').open)$('player-dialog').close();localStorage.removeItem('partySession');$('code').textContent='';app.innerHTML=`<div class="home-panel"><h1>Game night.<br>Made ridiculous.</h1><h2>Choose your game</h2><div class="game-menu">${gameCards()}</div><div class="home-actions"><section><h2>Play on the TV</h2><p class="muted">Create a room on the big screen.</p>${btn('Create TV room','create()')}</section><section><h2>Join on your phone</h2><input id="room" type="text" inputmode="numeric" pattern="[0-9]{4}" autocomplete="off" placeholder="4-digit room code" maxlength="4"><input id="name" placeholder="Your nickname" maxlength="30">${btn('Join game','join()')}</section></div></div>`}
-async function create(){soundEnabled=true;unlockSound();primeCues();musicEnabled=true;startMusic();let v=await api('create',{game:selectedGame});if(v){eventCursor=0;save({...v,screen:true})}else stopMusic(true)}async function join(){soundEnabled=false;stopMusic(true);let v=await api('join',{game:selectedGame,code:$('room').value.trim(),name:$('name').value});if(v)save({...v,screen:false})}
+function gameCards(){return ['picture','answer','repeat'].map(g=>`<button class="game-card" type="button" data-game="${g}" aria-label="${title(g)}" onclick="create('${g}')"><img src="/art/${g}.webp" alt="${title(g)}"><span class="game-card-copy">${g==='picture'?'Find the funniest photo':g==='answer'?'Write the funniest answer':'Outlast everyone without repeats'}<span class="game-card-arrow" aria-hidden="true"></span></span></button>`).join('')}
+function showHomePage(page='landing'){
+ if(busy||session)return;
+ homePage=page;document.body.dataset.homePage=page;$('error').textContent='';
+ const back=`<button type="button" class="home-back" onclick="showHomePage('landing')"><span aria-hidden="true">←</span> Back</button>`;
+ if(page==='host'){
+  app.innerHTML=`<div class="home-panel home-host">${back}<h1>Choose a game</h1><div class="game-menu">${gameCards()}</div></div>`;
+ }else if(page==='join'){
+  app.innerHTML=`<div class="home-panel home-join">${back}<div class="join-panel"><h1>Join Game</h1><form class="join-form" onsubmit="event.preventDefault();join()"><label for="room">Room code</label><input id="room" type="text" inputmode="numeric" pattern="[0-9]{4}" autocomplete="off" placeholder="0000" maxlength="4" required><label for="name">Nickname</label><input id="name" type="text" autocomplete="nickname" placeholder="Your nickname" maxlength="30" required><button type="submit" class="join-submit">Join Game</button></form></div></div>`;
+ }else{
+  app.innerHTML=`<div class="landing"><div class="landing-copy"><h1>Game night.<br><span>Made ridiculous.</span></h1></div><div class="landing-art"><img src="/art/party-night.webp" alt="Friends laughing together while playing a party game on their phones" fetchpriority="high"></div><div class="landing-actions"><button type="button" class="landing-action landing-host" onclick="showHomePage('host')"><span>Host Game</span><small>Create a TV room</small></button><button type="button" class="landing-action landing-join" onclick="showHomePage('join')"><span>Join Game</span><small>Enter a room code</small></button></div></div>`;
+ }
+}
+function home(){clearTimeout(revealTimer);clearPhotoClock();stopAllCues();stopMusic(true);requestEpoch++;document.body.classList.remove('tv-mode');delete document.body.dataset.phase;session=null;state=null;last='';pendingCharacter=null;eventCursor=null;countdownPlayed=null;soundEnabled=false;$('host-indicator').hidden=true;$('manage').hidden=true;$('sound').hidden=true;$('music').hidden=true;if($('player-dialog').open)$('player-dialog').close();localStorage.removeItem('partySession');$('code').textContent='';showHomePage('landing')}
+function setHomeBusy(value){busy=value;document.querySelectorAll('.home-panel button').forEach(b=>b.disabled=value)}
+async function create(game){
+ if(busy||session||homePage!=='host'||!['picture','answer','repeat'].includes(game))return;
+ setHomeBusy(true);soundEnabled=true;unlockSound();primeCues();musicEnabled=true;startMusic();
+ const v=await api('create',{game});setHomeBusy(false);
+ if(v){eventCursor=0;save({...v,screen:true})}else{stopMusic(true);soundEnabled=false}
+}
+async function join(){
+ if(busy||session||homePage!=='join')return;
+ const code=$('room').value.trim(),name=$('name').value.trim();
+ if(!/^\d{4}$/.test(code)||!name){$('error').textContent='Enter a 4-digit room code and nickname.';return}
+ setHomeBusy(true);soundEnabled=false;stopMusic(true);
+ const v=await api('join',{code,name});setHomeBusy(false);
+ if(v)save({...v,screen:false})
+}
 function save(v){pendingCharacter=null;session=v;if(v.screen)primeCues();localStorage.setItem('partySession',JSON.stringify(v));last='';poll()}async function act(a,d={}){if(busy)return;requestEpoch++;busy=true;let v=await api(a,d);busy=false;if(v)show(v)}async function poll(){if(!session||busy||polling)return;let current=session,epoch=requestEpoch;polling=true;let v=await api('state');polling=false;if(v&&session===current&&epoch===requestEpoch&&!busy)show(v)}setInterval(()=>{if(session?.screen)poll()},250);setInterval(()=>{if(!session?.screen)poll()},1200);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)poll()});
 window.addEventListener('online',poll);
@@ -648,6 +720,7 @@ function show(s){
  $('code').textContent='ROOM '+s.code;
  let tv=Boolean(session.screen),host=s.me===s.host&&!tv,players=s.players, name=k=>esc(players[k]?.name), onlineCount=Object.values(players).filter(p=>p.online).length;
  document.body.classList.toggle('tv-mode',tv);
+ delete document.body.dataset.homePage;
  document.body.dataset.phase=s.phase;
  $('host-indicator').hidden=!host;$('manage').hidden=!host;
  if(!tv&&s.phase==='lobby'&&!players[s.me]?.character){

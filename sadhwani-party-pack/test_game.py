@@ -52,7 +52,7 @@ class GameTests(unittest.TestCase):
 
     def room(self, game, count):
         tv = self.request('create', game=game)
-        players = [self.request('join', code=tv['code'], game=game, name=f'Player {i}')
+        players = [self.request('join', code=tv['code'], name=f'Player {i}')
                    for i in range(count)]
         return tv, players
 
@@ -242,6 +242,17 @@ class GameTests(unittest.TestCase):
                 self.assertEqual(s['winners'], [ids[0]])
                 self.assertEqual(s['players'][ids[0]]['score'], 10)
 
+    def test_join_uses_room_code_not_game_selection(self):
+        for game in ('picture','answer','repeat'):
+            tv=self.request('create',game=game)
+            player=self.request('join',code=tv['code'],name='Phone player')
+            self.assertEqual(self.request('state',player)['game'],game)
+            # Cached versions of the old entry screen may still send a game;
+            # the actual room, rather than that stale selection, is authoritative.
+            other=self.request('join',code=tv['code'],name='Legacy player',game='picture' if game!='picture' else 'repeat')
+            self.assertEqual(self.request('state',other)['game'],game)
+            self.request('join',code='not-a-room',name='Wrong code',error='Room not found')
+
     def test_configurable_rounds_permissions_and_length(self):
         for game in ('picture', 'answer'):
             for selected in (1, 5):
@@ -323,7 +334,7 @@ class GameTests(unittest.TestCase):
     def test_assets_and_prompts(self):
         for game in ('picture', 'answer', 'repeat'):
             self.assertGreaterEqual(len(set(server.BANK[game])), 2000)
-        for path in ['/art/answer.webp','/art/answer-host.webp'] + list(server.CHARACTER_ART):
+        for path in ['/art/answer.webp','/art/answer-host.webp','/art/party-night.webp'] + list(server.CHARACTER_ART):
             with urlopen(self.base + path, timeout=3) as r:
                 self.assertEqual(r.headers['Content-Type'], 'image/webp')
                 self.assertGreater(len(r.read()), 1000)

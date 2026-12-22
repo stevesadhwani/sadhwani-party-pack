@@ -68,5 +68,25 @@ async function run(s,screen=true){ctx.snap=s;ctx.isTV=screen;vm.runInContext('se
  assert.equal(soundStarts.length,n+1);assert.equal(soundStarts.at(-1).name,'woosh-big');
  await run({...base,phase:'lobby',events:[{id:7,kind:'character_join',player:'a'}],event_seq:7});
  assert.equal(soundStarts.length,n+1);
+ // Landing paths: only Host and Join; host cards create the selected game,
+ // and the player form submits only code and nickname.
+ vm.runInContext("home()",ctx);h=nodes.app.innerHTML;
+ assert(h.includes('/art/party-night.webp'));assert(h.includes('Host Game'));assert(h.includes('Join Game'));assert(!h.includes('class="game-card"'));assert(!h.includes('id="room"'));
+ vm.runInContext("showHomePage('host')",ctx);h=nodes.app.innerHTML;
+ assert.equal((h.match(/class="game-card"/g)||[]).length,3);assert(h.includes("create('answer')"));assert(!h.includes('id="room"'));
+ vm.runInContext("showHomePage('landing');showHomePage('join')",ctx);h=nodes.app.innerHTML;
+ assert(h.includes('id="room"'));assert(h.includes('id="name"'));assert(!h.includes('class="game-card"'));
+ nodes.room={value:'0123'};nodes.name={value:' Guest '};
+ vm.runInContext("let joinRequests=[];api=async(a,d)=>{joinRequests.push([a,d]);return {code:d.code||'5678',key:'test-key'}};save=v=>{session=v}",ctx);
+ await vm.runInContext('join()',ctx);
+ assert.equal(vm.runInContext("joinRequests[0][0]",ctx),'join');
+ assert.equal(vm.runInContext("joinRequests[0][1].code",ctx),'0123');
+ assert.equal(vm.runInContext("joinRequests[0][1].name",ctx),'Guest');
+ assert.equal(vm.runInContext("Object.hasOwn(joinRequests[0][1],'game')",ctx),false);
+ vm.runInContext("home();showHomePage('host')",ctx);
+ await vm.runInContext("create('answer')",ctx);
+ assert.equal(vm.runInContext("joinRequests[1][0]",ctx),'create');
+ assert.equal(vm.runInContext("joinRequests[1][1].game",ctx),'answer');
+ assert.equal(vm.runInContext("session.screen",ctx),true);
  console.log('PASS: intro host sprite, full ordered cue scheduling, no repeat cues on polls, submission and vote bounce indicators, title cards, per-answer animated reveal & escaping, score increment, winner announcement, tap-to-vote, green completion cards, instant character claim, once-only join whoosh, phone silent.');
 })().catch(e=>{console.error(e);process.exitCode=1});
