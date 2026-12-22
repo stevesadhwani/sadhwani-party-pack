@@ -2,12 +2,15 @@ from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
 import json, secrets, threading, random, os, re, unicodedata, time, base64, math
 from pathlib import Path
 os.chdir(Path(__file__).parent/'public')
-BANK=json.load(open('prompts.json', encoding='utf-8')); rooms={}; lock=threading.RLock()
+from generate_prompts import bank as BANK
+rooms={}; lock=threading.RLock()
 # The audio is stored in compact chunks so it can be deployed with the game.
 MUSIC_PARTS=sorted(Path('audio').glob('loop.part*'))
 MUSIC_BYTES=b''.join(p.read_bytes() for p in MUSIC_PARTS)
 HOST_TIMEOUT = 15  # seconds without a player heartbeat
 PHOTO_REVEAL_SECONDS = 5
+ANSWER_REVEAL_SECONDS = 5
+VOTING_GAMES = frozenset(("picture","answer"))
 PHOTO_PREPARE_SECONDS = 1.5
 DEFAULT_LIVES = 3
 MIN_LIVES = 1
@@ -15,7 +18,7 @@ MAX_LIVES = 10
 REPEAT_REVEAL_SECONDS = 2
 COUNTDOWN_SECONDS = 3
 RESULTS_SECONDS = 5
-CHARACTERS = ("truck","burger","dumbbell","slot","bookworm","buck","trout")
+CHARACTERS = ("truck","burger","dumbbell","slot","bookworm","buck","trout","bette","mole")
 CHARACTER_ART = {f'/art/characters/{c}.webp':Path(f'art/characters/{c}.webp').read_bytes() for c in CHARACTERS}
 def token(): return secrets.token_urlsafe(24)
 def room_code():
@@ -27,7 +30,7 @@ def room_code():
  available=[f'{n:04d}' for n in range(10000) if f'{n:04d}' not in rooms]
  return secrets.choice(available)
 def reveal_seconds(r):
- return PHOTO_REVEAL_SECONDS if r['game']=='picture' else REPEAT_REVEAL_SECONDS
+ return PHOTO_REVEAL_SECONDS if r['game']=='picture' else ANSWER_REVEAL_SECONDS if r['game']=='answer' else REPEAT_REVEAL_SECONDS
 def norm(s): return re.sub(r'[^\w]','',unicodedata.normalize('NFKD',s).casefold())
 def prompt(r):
  if not r['deck']: r['deck']=random.sample(BANK[r['game']],len(BANK[r['game']]))
@@ -51,12 +54,12 @@ def event(r,kind,**data):
  r['events']=r['events'][-64:]
 def end_game(r):
  r['phase']='end'
- if r['game']=='picture':
+ if r['game'] in VOTING_GAMES:
   high=max((v['score'] for v in r['players'].values()),default=0)
   r['winners']=[k for k,v in r['players'].items() if v['score']==high]
  else:r['winners']=[k for k,v in r['players'].items() if v['lives']>0]
 def next_round(r):
- done=len(r['players'])<2 or (r['round']>=10 if r['game']=='picture' else sum(v['lives']>0 for v in r['players'].values())<=1)
+ done=len(r['players'])<2 or (r['round']>=10 if r['game'] in VOTING_GAMES else sum(v['lives']>0 for v in r['players'].values())<=1)
  if done:end_game(r)
  else:r['round']+=1;prompt(r)
 def tick(r):
@@ -98,10 +101,11 @@ def tick_reveal(r):
  r['index']=min(len(r['order']),max(-1,math.floor(elapsed/reveal_seconds(r))))
  if r['index']>=len(r['order']):r['phase']='judge'
 def finish(r):
- if r['game']=='picture':
+ if r['game'] in VOTING_GAMES:
   counts={p:0 for p in r['answers']}
   for p in r['votes'].values(): counts[p]+=1
-  r['winners']=[p for p,v in counts.items() if v==max(counts.values(),default=0)] if any(counts.values()) else []
+  top_votes=max(counts.values(),default=0)
+  r['winners']=[p for p,v in counts.items() if top_votes>0 and v==top_votes]
   for p in r['winners']: r['players'][p]['score']+=1
   r['counts']=counts
  else:
@@ -118,7 +122,7 @@ def eligible_voters(r):
  # Disconnected players retain their seats and obligations until explicitly kicked.
  return [k for k in r['players'] if any(t!=k for t in r['answers'])]
 def maybe_finish_voting(r):
- if r['game']=='picture' and r['phase']=='judge' and all(k in r['votes'] for k in eligible_voters(r)):
+ if r['game'] in VOTING_GAMES and r['phase']=='judge' and all(k in r['votes'] for k in eligible_voters(r)):
   finish(r)
 def elect_host(r):
  # Keep the current host while connected. Dict insertion order is join order.
@@ -135,7 +139,7 @@ def view(r,p):
   d['countdown']=max(1,math.ceil(remaining))
   d['countdown_next_in_ms']=max(0,round((remaining-(d['countdown']-1))*1000))
  if r['phase']=='results':d['results_next_in_ms']=max(0,round((RESULTS_SECONDS-time.monotonic()+r['results_started'])*1000))
- if r['game']=='picture' and r['phase']=='judge':d['voter_total']=len(eligible_voters(r))
+ if r['game'] in VOTING_GAMES and r['phase']=='judge':d['voter_total']=len(eligible_voters(r))
  if r['phase']=='reveal':
   visible=r['order'][r['index']:r['index']+1] if r['index']>=0 else []
   elapsed=time.monotonic()-r['reveal_started']
@@ -213,7 +217,7 @@ class Handler(SimpleHTTPRequestHandler):
     else:
      r=rooms.get(a.get('code','').upper()); assert r,'Room not found'; key=a.get('key'); screen=key==r['screen']; p=next((k for k,v in r['players'].items() if v['secret']==key),None)
      if action=='join':
-      assert r['phase']=='lobby','Game already started; use your original device to reconnect'; assert a.get('game')==r['game'],'Wrong game'; name=a['name'].strip()[:30]; assert name,'Enter a name'; assert not any(v['name'].casefold()==name.casefold() for v in r['players'].values()),'Name already taken'; assert len(r['players'])<len(CHARACTERS),'Room is full (7 players maximum)'; p=secrets.token_hex(8); secret=token(); r['players'][p]={'secret':secret,'name':name,'score':0,'lives':r['starting_lives'],'seen':time.time(),'character':None}; elect_host(r); event(r,'join',variant=secrets.randbelow(6),player=p); out={'key':secret,'code':r['code']}
+      assert r['phase']=='lobby','Game already started; use your original device to reconnect'; assert a.get('game')==r['game'],'Wrong game'; name=a['name'].strip()[:30]; assert name,'Enter a name'; assert not any(v['name'].casefold()==name.casefold() for v in r['players'].values()),'Name already taken'; assert len(r['players'])<len(CHARACTERS),f'Room is full ({len(CHARACTERS)} players maximum)'; p=secrets.token_hex(8); secret=token(); r['players'][p]={'secret':secret,'name':name,'score':0,'lives':r['starting_lives'],'seen':time.time(),'character':None}; elect_host(r); event(r,'join',variant=secrets.randbelow(6),player=p); out={'key':secret,'code':r['code']}
      else:
       assert key not in r['kicked_keys'],'You were removed from this room.'; assert screen or p in r['players'],'Reconnect using your original browser'; tick(r); phase=r['phase'];
       # Elect before refreshing a returning former host, so it cannot
@@ -244,14 +248,14 @@ class Handler(SimpleHTTPRequestHandler):
       elif action=='skip':
        assert host and phase=='submit'; prompt(r)
       elif action=='submit':
-       assert not screen and phase=='submit'; value=a['value']; assert isinstance(value,str) and value.strip(); assert (value.startswith(('data:image/jpeg;base64,','data:image/png;base64,','data:image/webp;base64,')) and len(value)<8_000_000) if r['game']=='picture' else len(value)<=150,'Invalid submission'; r['answers'][p]=value
+       assert not screen and phase=='submit'; value=a['value']; assert isinstance(value,str) and value.strip(); assert (value.startswith(('data:image/jpeg;base64,','data:image/png;base64,','data:image/webp;base64,')) and len(value)<8_000_000) if r['game']=='picture' else len(value)<= (240 if r['game']=='answer' else 150),'Invalid submission'; r['answers'][p]=value
        if len(r['answers'])==len(r['players']):reveal(r)
       elif action=='force':
        assert host and phase=='submit'; reveal(r)
       elif action=='advance':
        raise ValueError('Reveals advance automatically')
       elif action=='vote':
-       assert not screen and phase=='judge' and r['game']=='picture'; target=a['target']; assert target in r['answers'] and target!=p,'Choose another player’s entry'; assert p not in r['votes'],'Your vote is already locked in'; r['votes'][p]=target
+       assert not screen and phase=='judge' and r['game'] in VOTING_GAMES; target=a['target']; assert target in r['answers'] and target!=p,'Choose another player’s entry'; assert p not in r['votes'],'Your vote is already locked in'; r['votes'][p]=target
       elif action=='mark':
        assert host and phase=='judge' and r['game']=='repeat'; target=a['target']; assert target in r['answers']; r['manual_marks'][target]=target not in r['marked'];refresh_marks(r)
       elif action=='finish':

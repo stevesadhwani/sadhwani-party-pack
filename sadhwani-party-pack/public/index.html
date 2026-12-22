@@ -217,7 +217,7 @@ body[data-phase="reveal"] .photo-slot{width:100%;max-width:1000px;display:flex;j
 .available-count{background:#b9ff6418;color:var(--lime);padding:5px 12px;border-radius:99px}
 .character-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
 .character-tile{position:relative;display:grid;place-items:center;aspect-ratio:1.06;min-height:0;min-width:0;padding:8px;background:radial-gradient(ellipse at 50% 25%,#343553,#20213b 85%);border:1.5px solid #4d4e72;border-radius:14px;overflow:hidden;transition:border-color .15s,box-shadow .15s,transform .15s}
-.character-tile:last-child{grid-column:2}
+/* Nine portraits fill a complete three-by-three grid. */
 .character-tile img{width:100%;height:100%;max-height:none;object-fit:contain;border-radius:0;filter:drop-shadow(0 5px 4px #090a164b)}
 .character-tile[aria-pressed="true"]{border-color:var(--lime);box-shadow:0 0 0 1px var(--lime),0 0 18px #b9ff6428}
 .character-tile:not(:disabled):hover{border-color:var(--lime)}
@@ -294,9 +294,49 @@ body[data-phase="reveal"] .photo-slot{width:100%;max-width:1000px;display:flex;j
 @media(max-width:330px){.player-card .life-heart{width:17px}.player-card .avatar-frame{width:35px;height:35px}.character-grid{gap:6px}}
 @media(prefers-reduced-motion:reduce){.character-tile{transition:none}}
 
+
+/* Third game: a word-first comedy show, with anonymous answer cards. */
+.game-menu{grid-template-columns:repeat(3,minmax(0,1fr))}
+.submission-controls textarea{font:inherit;color:var(--ink);width:100%;resize:vertical;min-height:108px;background:#242542;border:1px solid #7776a2;border-radius:12px;padding:14px;box-sizing:border-box}
+.submission-controls textarea:focus-visible{outline:3px solid #e1ffba;outline-offset:3px}
+.written-entry{display:grid;place-items:center;white-space:pre-wrap;overflow-wrap:anywhere;word-break:break-word;min-width:0;min-height:92px;color:#f9f8ff;font-size:clamp(20px,2.5vw,31px);font-weight:800;line-height:1.18;letter-spacing:-.02em;text-align:center;padding:16px 10px}
+.written-reveal{width:min(100%,1000px);min-height:clamp(200px,33vh,380px);display:grid;place-items:center;overflow:hidden;margin:10px auto;background:radial-gradient(ellipse at top,#3d3668,#22243e 75%);border:1px solid #8075b66b;border-radius:20px;box-shadow:0 18px 45px #08091440;padding:clamp(18px,4vw,52px)}
+.written-reveal .written-entry{width:100%;font-size:clamp(25px,4.5vw,55px);color:var(--lime);padding:0}
+.vote-tile:has(.written-entry){background:#272846;border:1px solid #ffffff16}
+.vote-tile .written-entry{background:#1a1b32;border-radius:11px;flex:1}
+.winner-shot .written-entry{font-size:clamp(22px,3vw,44px);min-height:clamp(125px,24vh,300px);color:#f0ffc9;padding:clamp(14px,3vw,36px);background:radial-gradient(ellipse at top,#354338,#171e26 85%)}
+.celebrating .winner-shot .written-entry{animation:winnerZoom .95s .15s cubic-bezier(.2,.8,.25,1) both}
+@media(min-width:800px){
+ .tv-mode .written-reveal{margin:0 auto}
+ .tv-mode[data-phase="judge"] .grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,max(165px,18.5%)),1fr));gap:10px}
+ .tv-mode[data-phase="judge"] .vote-tile{padding:10px;gap:7px}
+ .tv-mode[data-phase="judge"] .vote-tile img{max-height:16vh}
+ .tv-mode[data-phase="judge"] .vote-tile .written-entry{font-size:clamp(15px,1.75vw,24px);min-height:78px;padding:10px 6px}
+ .tv-mode .winner-hero.many-winners{grid-template-columns:repeat(auto-fit,minmax(min(100%,max(165px,18.5%)),1fr));gap:8px}
+ .tv-mode .winner-hero.many-winners .winner-shot img{max-height:15vh}
+ .tv-mode .winner-hero.many-winners .written-entry{font-size:clamp(15px,1.8vw,24px);min-height:80px;padding:8px}
+ .tv-mode .winner-hero.many-winners .winner-caption{gap:5px}
+ .tv-mode .winner-hero.many-winners .winner-person{gap:4px}
+ .tv-mode .winner-hero.many-winners .winner-person .avatar-frame{width:33px;height:33px}
+ .tv-mode .winner-hero.many-winners .winner-name{font-size:clamp(14px,1.4vw,20px)}
+ .tv-mode .winner-hero.many-winners .winner-score{padding:5px}
+ .tv-mode .winner-hero.many-winners .score-digits{font-size:24px}
+ .tv-mode .player-grid.large-roster,.tv-mode .player-grid.repeat-grid.large-roster{grid-template-columns:repeat(auto-fit,minmax(min(100%,max(168px,18.5%)),1fr))}
+ .tv-mode .large-roster .player-card{padding:8px;min-height:77px;gap:4px 7px}
+ .tv-mode .large-roster .player-card>.avatar-frame{width:clamp(44px,4.25vw,67px);height:clamp(44px,4.25vw,67px)}
+ .tv-mode .large-roster .life-heart{width:clamp(12px,1vw,16px)}
+}
+@media(max-width:540px){
+ .game-menu{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .game-menu .game-card:last-child{grid-column:1/-1;width:calc((100% - 10px)/2);justify-self:center}
+ .written-reveal .written-entry{font-size:clamp(24px,6vw,35px)}
+ .written-reveal{min-height:200px}
+}
+@media(prefers-reduced-motion:reduce){.celebrating .winner-shot .written-entry{animation:none}}
+
 </style></head><body><main><header><span class="brand">SADHWANI PARTY PACK</span><div class="header-right"><span id="code" class="code"></span><span id="host-indicator" class="host-indicator" hidden>HOST</span><button id="manage" class="header-tool" onclick="openManage()" hidden>Players</button><button id="music" class="header-tool" onclick="toggleMusic()" aria-pressed="false" hidden>Music off</button><button id="sound" class="header-tool" onclick="toggleSound()" aria-pressed="false" hidden>Sound off</button></div></header><div id="error"></div><div id="app"></div></main><audio id="background-music" src="/audio/background.mp3" preload="none" loop></audio><dialog id="player-dialog" aria-labelledby="manage-title"><div class="dialog-heading"><h2 id="manage-title">Manage players</h2><button class="header-tool" onclick="$('player-dialog').close()">Close</button></div><p class="muted">Disconnected players keep their place until you remove them.</p><div id="manage-list"></div></dialog><script>
-const $=id=>document.getElementById(id), app=$('app');let session=JSON.parse(localStorage.getItem('partySession')||'null'), state, last='', busy=false, polling=false, revealTimer=null, requestEpoch=0, selectedGame="picture", eventCursor=null, countdownPlayed=null, audioContext=null, soundEnabled=false, manageSignature="", audioQueue=0, musicEnabled=false, musicDuckTimer=null, photoClock=null, photoExitTimer=null, pendingCharacter=null;const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));const btn=(s,a,cl='')=>`<button type="button" class="${cl}" onclick="${a}">${s}</button>`;const title=g=>g==='picture'?'Picture This':'No Repeats';
-const characters={truck:'Box truck',burger:'Gemstone burger',dumbbell:'Iron dumbbell',slot:'Slot machine',bookworm:'Bookworm',buck:'Buck',trout:'Rainbow trout'};
+const $=id=>document.getElementById(id), app=$('app');let session=JSON.parse(localStorage.getItem('partySession')||'null'), state, last='', busy=false, polling=false, revealTimer=null, requestEpoch=0, selectedGame="picture", eventCursor=null, countdownPlayed=null, audioContext=null, soundEnabled=false, manageSignature="", audioQueue=0, musicEnabled=false, musicDuckTimer=null, photoClock=null, photoExitTimer=null, pendingCharacter=null;const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));const btn=(s,a,cl='')=>`<button type="button" class="${cl}" onclick="${a}">${s}</button>`;const title=g=>({picture:'Picture This',answer:'Good Answer!',repeat:'No Repeats'})[g];const isVotingGame=g=>g==='picture'||g==='answer';
+const characters={truck:'Box truck',burger:'Gemstone burger',dumbbell:'Iron dumbbell',slot:'Slot machine',bookworm:'Bookworm',buck:'Buck',trout:'Rainbow trout',bette:'Bette the rolling die',mole:'Jewel’s mole'};
 const characterImg=id=>Object.hasOwn(characters,id)?`<img src="/art/characters/${id}.webp" alt="" draggable="false">`:'';
 const avatar=id=>`<span class="avatar-frame${Object.hasOwn(characters,id)?'':' empty'}" aria-hidden="true">${characterImg(id)}</span>`;
 const nameAvatar=(p,name)=>`<span class="name-with-avatar">${avatar(p?.character)}<span>${name??esc(p?.name)}</span></span>`;
@@ -320,7 +360,7 @@ function characterPicker(s){
 }
 
 async function api(action,data={}){try{let res=await fetch('/api/'+action,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...session,...data})}),v=await res.json();if(v.error){if(action==='state'&&['Room not found','Reconnect using your original browser','You were removed from this room.'].includes(v.error)){home();$('error').textContent=v.error==='You were removed from this room.'?v.error:'That room has ended. Create or join a new room.';return null;}throw Error(v.error);}$('error').textContent='';return v}catch(e){$('error').textContent=e.message;return null}}
-function gameCards(){return ['picture','repeat'].map(g=>`<button class="game-card" type="button" data-game="${g}" aria-label="${title(g)}" aria-pressed="${selectedGame===g}" onclick="chooseGame('${g}')"><img src="/art/${g}.webp" alt="${title(g)}"><span class="game-card-copy">${g==='picture'?'Find the funniest photo':'Outlast everyone without repeats'}</span></button>`).join('')}
+function gameCards(){return ['picture','answer','repeat'].map(g=>`<button class="game-card" type="button" data-game="${g}" aria-label="${title(g)}" aria-pressed="${selectedGame===g}" onclick="chooseGame('${g}')"><img src="/art/${g}.webp" alt="${title(g)}"><span class="game-card-copy">${g==='picture'?'Find the funniest photo':g==='answer'?'Write the funniest answer':'Outlast everyone without repeats'}</span></button>`).join('')}
 function chooseGame(g){selectedGame=g;document.querySelectorAll('.game-card').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.game===g)))}
 function home(){clearTimeout(revealTimer);clearPhotoClock();stopMusic(true);requestEpoch++;document.body.classList.remove('tv-mode');delete document.body.dataset.phase;session=null;state=null;last='';pendingCharacter=null;eventCursor=null;countdownPlayed=null;soundEnabled=false;$('host-indicator').hidden=true;$('manage').hidden=true;$('sound').hidden=true;$('music').hidden=true;if($('player-dialog').open)$('player-dialog').close();localStorage.removeItem('partySession');$('code').textContent='';app.innerHTML=`<div class="home-panel"><h1>Game night.<br>Made ridiculous.</h1><h2>Choose your game</h2><div class="game-menu">${gameCards()}</div><div class="home-actions"><section><h2>Play on the TV</h2><p class="muted">Create a room on the big screen.</p>${btn('Create TV room','create()')}</section><section><h2>Join on your phone</h2><input id="room" type="text" inputmode="numeric" pattern="[0-9]{4}" autocomplete="off" placeholder="4-digit room code" maxlength="4"><input id="name" placeholder="Your nickname" maxlength="30">${btn('Join game','join()')}</section></div></div>`}
 async function create(){soundEnabled=true;unlockSound();musicEnabled=true;startMusic();let v=await api('create',{game:selectedGame});if(v){eventCursor=0;save({...v,screen:true})}else stopMusic(true)}async function join(){soundEnabled=false;stopMusic(true);let v=await api('join',{game:selectedGame,code:$('room').value.trim(),name:$('name').value});if(v)save({...v,screen:false})}
@@ -380,7 +420,7 @@ function playStateSounds(s){
 function openManage(){if(!state||session?.screen||state.me!==state.host)return;manageSignature='';updateManage(state);$('player-dialog').showModal()}
 function updateManage(s){const host=!session?.screen&&s.me===s.host;if(!host){if($('player-dialog').open)$('player-dialog').close();return}const sig=JSON.stringify(Object.entries(s.players).map(([k,v])=>[k,v.name,v.online,v.character]));if(sig===manageSignature)return;manageSignature=sig;$('manage-list').innerHTML=Object.entries(s.players).map(([k,v])=>`<div class="manage-row"><div class="name-with-avatar">${avatar(v.character)}<div><strong>${esc(v.name)}${k===s.me?' (you)':''}</strong><small>${v.online?(v.character?'Connected':'Choosing a character'):'Offline (still playing)'}</small></div></div>${k===s.me?'':btn('Remove',`removePlayer('${k}')`)}</div>`).join('')}
 function removePlayer(k){const v=state?.players[k];if(v&&confirm('Remove '+v.name+' from this room? They will lose their seat.')){ $('player-dialog').close();act('kick',{target:k}) }}
-function answer(v,g){return g==='picture'?`<img src="${esc(v)}" alt="Player submission">`:esc(v)}
+function answer(v,g){return g==='picture'?`<img src="${esc(v)}" alt="Player submission">`:g==='answer'?`<div class="written-entry">${esc(v)}</div>`:esc(v)}
 // A single persistent photo frame is driven by a local monotonic clock aligned
 // to the server's reveal timeline. Poll responses never replay its animation
 // or replace an already-visible photo. Assets are preloaded before slot one.
@@ -454,12 +494,12 @@ function show(s){
  const prevSubmitted=previous?.prompt_id===s.prompt_id?new Set(previous?.submitted||[]):new Set();
  const fresh=new Set((s.submitted||[]).filter(k=>!prevSubmitted.has(k)));
  const showSubmitted=['submit','reveal','judge'].includes(s.phase);
- const celebrate=s.game==='picture'&&s.phase==='results'&&!(previous?.prompt_id===s.prompt_id&&previous?.phase==='results');
+ const celebrate=isVotingGame(s.game)&&s.phase==='results'&&!(previous?.prompt_id===s.prompt_id&&previous?.phase==='results');
  const hostBadge=k=>k===s.host?'<span class="host-badge">HOST</span>':'';
  const inBadge=k=>showSubmitted&&s.submitted.includes(k)?'<span class="submitted-badge" aria-label="Answer submitted">IN</span>':'';
  const hostActions=(buttons,label='Round controls')=>host?`<div class="host-actions"><div class="control-label">${label}</div><div class="action-row">${buttons}</div></div>`:'';
  const playerIdentity=k=>`<div class="player-identity"><span class="player-name">${name(k)}</span>${hostBadge(k)}${s.phase==='lobby'?`<span class="player-status${players[k].character?'':' choosing'}">${players[k].character?'Ready':'Choosing...'}</span>`:inBadge(k)}${players[k].online?'':'<span class="player-offline">Offline</span>'}</div>`;
- const score=k=>s.game==='picture'?`<div class="player-score"><strong>${players[k].score}</strong><small>PTS</small></div>`:hearts(players[k].lives,s.starting_lives,s.phase==='results'&&previous?.phase!=='results'&&s.life_losses.includes(k));
+ const score=k=>isVotingGame(s.game)?`<div class="player-score"><strong>${players[k].score}</strong><small>PTS</small></div>`:hearts(players[k].lives,s.starting_lives,s.phase==='results'&&previous?.phase!=='results'&&s.life_losses.includes(k));
  const playerCard=(k,withScore=true)=>`<div class="player-card${k===s.host?' is-host':''}${showSubmitted&&fresh.has(k)?' submitted-now':''}${!players[k].character?' is-choosing':''}">${avatar(players[k].character)}${playerIdentity(k)}${withScore?score(k):''}</div>`;
  const promptContext=()=>`<div class="prompt-context">${esc(s.prompt)}</div>`;
  const author=(k,penalized=false)=>`<div class="answer-author"><div class="author-name">${avatar(players[k]?.character)}<strong>${name(k)}</strong></div>${penalized?'<span class="penalty-badge">LOSES LIFE</span>':''}</div>`;
@@ -468,7 +508,7 @@ function show(s){
  const winnerCard=k=>`<article class="winner-card"><div class="winner-shot">${answer(s.answers[k],s.game)}</div><div class="winner-caption"><div class="winner-person">${avatar(players[k].character)}<div><div class="winner-name">${name(k)}</div><div class="winner-votes">${s.counts[k]} ${s.counts[k]===1?'vote':'votes'}</div></div></div>${winnerScore(k)}</div></article>`;
  const startingLives=s.starting_lives||3;
  const lifeSetting=`<div class="lives-setting"><span class="lives-setting-label">Starting lives per player</span><div class="lives-stepper"><button type="button" aria-label="Decrease starting lives" data-delta="-1" onclick="adjustLives(-1)" ${startingLives<=1?'disabled':''}>−</button><output aria-live="polite">${startingLives}</output><button type="button" aria-label="Increase starting lives" data-delta="1" onclick="adjustLives(1)" ${startingLives>=10?'disabled':''}>+</button></div>${hearts(startingLives,startingLives)}</div>`;
- let h=`<p class="round-label">${s.phase==='lobby'?title(s.game)+' | Lobby':'Round '+s.round+(s.game==='picture'?' / 10':'')}</p>`;
+ let h=`<p class="round-label">${s.phase==='lobby'?title(s.game)+' | Lobby':'Round '+s.round+(isVotingGame(s.game)?' / 10':'')}</p>`;
  if(s.phase==='lobby'){
   if(tv){
    h+=`<h1>Join the party</h1><div class="join-link">Open ${esc(location.host)} on your phone</div><div class="join-code" aria-label="Room code ${s.code}">${s.code}</div><p class="lobby-status">${readyCount} ready${choosingCount?` · ${choosingCount} choosing a character`:''}</p><p class="muted">${!s.host?'Waiting for players to join':choosingCount?'Waiting for everyone to choose before '+name(s.host)+' starts':'Waiting for '+name(s.host)+' to start'}</p>${s.game==='repeat'?`<div class="lives-summary">Starting lives ${hearts(startingLives,startingLives)}</div>`:''}`;
@@ -484,20 +524,24 @@ function show(s){
   h+=`<h2 class="prompt">${esc(s.prompt)}</h2><section class="progress"><strong>${submitted} / ${total}</strong><span class="muted">Submissions</span><div class="track"><i style="width:${total?submitted/total*100:0}%"></i></div></section>`;
   if(!tv){
    if(s.submitted.includes(s.me))h+='<section><strong>Submission locked in!</strong></section>';
-   else h+=s.game==='picture'?`<div class="submission-controls"><input id="file" type="file" accept="image/*">${btn('Submit image','upload()')}</div>`:`<div class="submission-controls"><input id="textanswer" maxlength="150" placeholder="Your answer">${btn('Lock in answer',"act('submit',{value:$('textanswer').value})")}</div>`;
+   else h+=s.game==='picture'?`<div class="submission-controls"><input id="file" type="file" accept="image/*">${btn('Submit image','upload()')}</div>`:`<div class="submission-controls">${s.game==='answer'?'<label for="textanswer" class="muted">Your answer (up to 240 characters)</label><textarea id="textanswer" maxlength="240" rows="4" placeholder="Make it funny..." aria-label="Your answer"></textarea>':'<input id="textanswer" maxlength="150" placeholder="Your answer">'}${btn('Lock in answer',"act('submit',{value:$('textanswer').value})")}</div>`;
   }
   h+=hostActions(btn('Skip prompt',"act('skip')",'outline')+btn('Go to judging',"act('force')",'secondary'));
  }
  if(s.phase==='reveal'){
   if(s.game==='picture')h+=`${promptContext()}<div id="photo-slot" class="photo-slot"></div>`;
+  else if(s.game==='answer'){
+   const k=s.order[s.index];
+   h+=`${promptContext()}<div class="reveal-counter"><span>Answer ${s.index+1} of ${s.order.length}</span><small>5 seconds per answer</small></div><div class="reveal-track" aria-hidden="true"><i style="--remaining:${Math.max(30,s.reveal_next_in_ms||0)}ms;--start:${Math.min(1,(s.reveal_next_in_ms||0)/5000)}"></i></div><section class="written-reveal reveal" aria-live="polite">${answer(s.answers[k],s.game)}</section>`;
+  }
   else{
    let k=s.order[s.index];
    h+=`${promptContext()}<div class="reveal-counter"><span>Reveal ${s.index+1} of ${s.order.length}</span><small>Automatic reveals</small></div><div class="reveal-track" aria-hidden="true"><i style="--remaining:${Math.max(30,s.reveal_next_in_ms||0)}ms"></i></div><section class="reveal repeat-reveal"><div class="reveal-avatar">${avatar(players[k]?.character)}</div><div class="reveal-content"><div class="reveal-player">${name(k)}</div><div class="repeat-answer">${esc(s.answers[k])}</div></div></section>`;
   }
  }
  if(s.phase==='judge'){
-  h+=`<h2>${s.game==='picture'?'Vote for your favorite':'Check for repeats'}</h2>${promptContext()}`;
-  if(s.game==='picture'){
+  h+=`<h2>${isVotingGame(s.game)?'Vote for your favorite':'Check for repeats'}</h2>${promptContext()}`;
+  if(isVotingGame(s.game)){
    h+=`<div class="vote-progress"><strong>${s.voted.length} / ${s.voter_total??Object.keys(players).length}</strong> votes in</div><div class="grid">${s.order.map((k,i)=>`<div class="tile vote-tile">${answer(s.answers[k],s.game)}<p class="entry-label">Entry ${i+1}</p>${!tv&&k!==s.me&&!s.myvote?btn('Vote',`act('vote',{target:'${k}'})`):s.myvote===k?'Your vote':k===s.me?'Your entry':''}</div>`).join('')}</div>`;
    h+=hostActions(btn('Close voting early',"act('finish')",'secondary'));
   }else{
@@ -506,9 +550,9 @@ function show(s){
   }
  }
  if(s.phase==='results'||s.phase==='end'){
-  if(s.game==='picture'&&s.phase==='results'){
+  if(isVotingGame(s.game)&&s.phase==='results'){
    h+=`<h1 class="winner-heading">${s.winners.length>1?'Round winners!':s.winners.length===1?'Round winner!':'No round winner'}</h1>${promptContext()}`;
-   if(s.winners.length)h+=`<div class="winner-hero${s.winners.length===1?' single':''}${celebrate?' celebrating':''}">${s.winners.map(winnerCard).join('')}</div>`;
+   if(s.winners.length)h+=`<div class="winner-hero${s.winners.length===1?' single':s.winners.length>4?' many-winners':''}${celebrate?' celebrating':''}">${s.winners.map(winnerCard).join('')}</div>`;
    else h+='<p>No votes were cast this round.</p>';
    if(s.order.length)h+=`<div class="vote-breakdown">${s.order.map(k=>`<div class="vote-summary">${nameAvatar(players[k])}<strong>${s.counts[k]} ${s.counts[k]===1?'vote':'votes'}</strong></div>`).join('')}</div>`;
   }else{
@@ -516,10 +560,10 @@ function show(s){
    if(s.phase==='end')h+=`<div class="final-winners">${s.winners.length?s.winners.map(k=>`<div class="final-winner">${avatar(players[k]?.character)}<strong>${name(k)}</strong></div>`).join(''):'No winner'}</div>`;
    else if(s.game==='repeat'){h+=promptContext();if(s.tie)h+='<p>Everyone remaining would have been eliminated, so no lives were lost.</p>';h+=`<div class="recap-list">${Object.keys(players).map(k=>`<div class="recap-card"><div class="recap-person">${avatar(players[k].character)}<div><strong>${name(k)}</strong><small>${esc(s.answers[k]||'No answer')}</small></div></div><span class="recap-state${s.life_losses.includes(k)?' loss':''}">${players[k].lives===0?'Eliminated':s.life_losses.includes(k)?'-1 life':'Safe'}</span></div>`).join('')}</div>`}
   }
-  if(s.phase==='results'){const finalRound=s.game==='picture'?s.round>=10:s.winners.length<=1;h+=`<div class="next-timer">${finalRound?'Final results':'Next round'} in a moment<div class="reveal-track"><i style="--remaining:${Math.max(30,s.results_next_in_ms||0)}ms"></i></div></div>`;}
+  if(s.phase==='results'){const finalRound=isVotingGame(s.game)?s.round>=10:s.winners.length<=1;h+=`<div class="next-timer">${finalRound?'Final results':'Next round'} in a moment<div class="reveal-track"><i style="--remaining:${Math.max(30,s.results_next_in_ms||0)}ms"></i></div></div>`;}
   else h+=btn('Return home','leaveRoom()');
  }
- let roster=`<section class="players-panel"><div class="players-heading">${s.phase==='lobby'?`Players · ${readyCount} / ${Object.keys(players).length} ready`:'Players'}</div><div class="player-grid${s.game==='repeat'?' repeat-grid':''}">${Object.keys(players).map(k=>playerCard(k,s.phase!=='lobby')).join('')}</div></section>`;
+ let roster=`<section class="players-panel"><div class="players-heading">${s.phase==='lobby'?`Players · ${readyCount} / ${Object.keys(players).length} ready`:'Players'}</div><div class="player-grid${s.game==='repeat'?' repeat-grid':''}${Object.keys(players).length>7?' large-roster':''}">${Object.keys(players).map(k=>playerCard(k,s.phase!=='lobby')).join('')}</div></section>`;
  if(s.phase==='lobby'&&!Object.keys(players).length)roster='';
  app.innerHTML=`<div class="room-stage">${h}</div><div class="room-footer">${roster}${btn('Leave room','leaveRoom()','secondary leave-button')}</div>`;
  if(photoPhase)renderPhotoFrame();

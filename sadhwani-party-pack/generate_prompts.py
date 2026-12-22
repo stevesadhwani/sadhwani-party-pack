@@ -229,6 +229,108 @@ The best possible visual for a very bad excuse.
 """)
 picture = picture_extra + [f.format(where=w) for w in picture_settings for f in picture_frames]
 
+# Good Answer! is for punchlines, excuses, dialogue and absurd ideas.
+# The settings are shared with Picture This, but these templates are word-first.
+answer_frames = lines("""
+The worst thing you could say {where}.
+The most ridiculous excuse for being late {where}.
+Something you definitely should not announce over a loudspeaker {where}.
+The funniest reason someone would get kicked out {where}.
+The least reassuring thing an employee could tell you {where}.
+Something you would never want to find written on a sign {where}.
+A completely unnecessary rule someone could invent {where}.
+The most embarrassing thing to accidentally say out loud {where}.
+A terrible piece of advice to give someone {where}.
+A ridiculous award someone could win {where}.
+The most awkward question a stranger could ask you {where}.
+The worst thing to overhear two people whispering {where}.
+Something that should absolutely not be offered as a complimentary service {where}.
+The strangest thing to brag about {where}.
+The most absurd thing someone could try to sell you {where}.
+A sentence that would instantly make everyone stop talking {where}.
+The most useless item to bring with you {where}.
+The funniest thing to put on a warning label {where}.
+Something that would make you ask for a refund {where}.
+The worst possible icebreaker {where}.
+A ridiculous conspiracy theory someone might invent {where}.
+A terrible nickname to earn {where}.
+A wildly inappropriate motivational slogan {where}.
+The most unconvincing explanation for making a mess {where}.
+""")
+answer_extra = lines("""
+Something you don't want to hear your doctor say.
+Something you don't want to walk in on your parents doing.
+The worst possible thing to say after someone proposes.
+A ridiculous reason to call in sick.
+The name of a terrible new fast-food chain.
+The most suspicious name for a children's cereal.
+The title of a movie no one should ever make.
+The worst thing to say while getting pulled over.
+The most useless talent to put on a resume.
+A bad slogan for a funeral home.
+The last thing you want a pilot to announce.
+An awkward thing to yell during a moment of silence.
+A terrible name for a family board game.
+The worst excuse for forgetting someone's birthday.
+A warning label that should be on your family group chat.
+Something you should never use as a pickup line.
+The least romantic thing to write on a Valentine's card.
+A new Olympic sport that would be humiliating to compete in.
+A product that definitely should not have an extended warranty.
+A terrible name for a toothpaste flavor.
+A very disappointing fortune to find in a fortune cookie.
+The name of a theme park nobody would visit.
+A terrible thing to hear when opening a Christmas present.
+The worst text you could send to the wrong number.
+The weirdest thing to list as a personal achievement.
+A ridiculous thing to have a world record for.
+A first-date question guaranteed to end the date.
+A new law that would make family dinners chaos.
+A terrible slogan for a dating app.
+The worst thing to discover about your Airbnb host.
+The most ridiculous thing to ask a genie for.
+Something that should never be a job interview question.
+A terrible new flavor of ice cream.
+The name of a holiday nobody asked for.
+A strangely specific reason to be banned from a buffet.
+A terrible motto for a gym.
+A hilariously bad secret identity for a superhero.
+An unlikely thing to find on a pirate's treasure map.
+A reality TV show your family would accidentally star in.
+A bad way to announce your retirement.
+A sentence that would get you uninvited from Thanksgiving.
+The most awkward thing to put in a wedding speech.
+A product whose name sounds like a warning.
+The worst possible caption for a family photograph.
+A weird thing to put in an automatic email reply.
+A painfully honest hotel review.
+A terrible reason to set an alarm for 3 a.m.
+A new feature that would make a smartphone worse.
+An award your pet would win if it had a trophy cabinet.
+The worst possible last words of a magician.
+A ridiculous thing to argue with your GPS about.
+A suspicious thing to include in a grocery delivery.
+A very bad way to motivate a sports team.
+A terrible name for a perfume.
+A weird service to offer door-to-door.
+A ridiculously bad children's book title.
+Something a terrible therapist would say.
+The worst thing to write on a name tag.
+A bizarre reason to get a standing ovation.
+A title for the autobiography of someone who has done absolutely nothing.
+An unnecessary piece of technology for the bathroom.
+The worst possible theme for a surprise birthday party.
+The most embarrassing thing to accidentally put on a work calendar.
+A terrible thing to put in an instruction manual.
+A bad excuse for eating someone else's leftovers.
+The funniest thing to be caught doing on a doorbell camera.
+A terrible new feature for a car.
+The name of a very low-budget superhero.
+A ridiculous reason to call a family meeting.
+A sentence you never want to read in a restaurant menu.
+""")
+answer = answer_extra + [f.format(where=w) for w in picture_settings for f in answer_frames]
+
 # Categories use recognizable answers and vary from factual to playful.
 categories = lines("""
 a country in North America
@@ -810,9 +912,11 @@ repeat=[f'Name {c}.' for c in categories]
 repeat += [f.format(where=w) for w in places for f in contexts]
 repeat += [f'Name {c} starting with {letter}.' if ' or ' not in letter else f'Name {c} starting with either {letter}.' for c in broad for letter in letters]
 # Deduplicate and shuffle deterministically, so the file is easy to reproduce.
-bank={'picture':list(dict.fromkeys(picture)),'repeat':list(dict.fromkeys(repeat))}
+bank={'picture':list(dict.fromkeys(picture)),'answer':list(dict.fromkeys(answer)),'repeat':list(dict.fromkeys(repeat))}
 for game,prompts in bank.items():
     assert len(prompts)>=2000,(game,len(prompts))
-    print(game,len(prompts))
-path=Path(__file__).parent/'public'/'prompts.json'
-path.write_text(json.dumps(bank,ensure_ascii=False,separators=(',',':')),encoding='utf-8')
+if __name__ == '__main__':
+    for game,prompts in bank.items():
+        print(game,len(prompts))
+    path=Path(__file__).parent/'public'/'prompts.json'
+    path.write_text(json.dumps(bank,ensure_ascii=False,separators=(',',':')),encoding='utf-8')
