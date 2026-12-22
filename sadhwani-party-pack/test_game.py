@@ -70,16 +70,34 @@ class GameTests(unittest.TestCase):
         self.ready(players)
         self.request('start', players[0])
         self.fast_forward(tv, 'countdown_started', server.COUNTDOWN_SECONDS + .1)
-        return self.request('state', tv)
+        s = self.request('state', tv)
+        if s['game'] == 'answer':
+            self.assertEqual(s['phase'], 'host_intro')
+            self.assertAlmostEqual(s['stage_duration_ms']/1000, server.AUDIO_LEAD_SECONDS + server.CUE_SECONDS['woosh-big'] + server.CUE_SECONDS['good-answer-host'] + 2, places=3)
+            self.assertEqual(s['prompt'], '')
+            self.fast_forward(tv, 'stage_started', server.TIMED_ANSWER_STAGES['host_intro'] + .1)
+            s = self.request('state', tv)
+        return s
 
     def reveal_and_judge(self, tv, players, game, identical=False):
         before = self.request('state', tv)
         for i, p in enumerate(players):
             answer = PNG if game == 'picture' else 'A funny answer' if identical else f'Answer {i}'
             s = self.request('submit', p, value=answer)
-        self.assertEqual(s['phase'], 'reveal')
         self.assertEqual(s['round'], before['round'])
         self.assertEqual(s['prompt'], before['prompt'])
+        submissions = [e for e in s['events'] if e['kind']=='submit' and e['prompt_id']==s['prompt_id']]
+        self.assertEqual(len(submissions), len(players))
+        if game == 'answer':
+            self.assertEqual(s['phase'], 'vote_intro')
+            self.assertEqual(s['answers'], {})
+            self.assertAlmostEqual(s['stage_duration_ms']/1000, server.AUDIO_LEAD_SECONDS + server.CUE_SECONDS['time-to-vote'] + 1, places=3)
+            self.fast_forward(tv, 'stage_started', server.TIMED_ANSWER_STAGES['vote_intro'] + .1)
+            s = self.request('state', tv)
+            self.assertEqual(s['phase'], 'judge')
+            self.assertEqual(len(s['answers']), len(players))
+            return s
+        self.assertEqual(s['phase'], 'reveal')
         self.fast_forward(tv, 'reveal_started', .1)
         s = self.request('state', tv)
         self.assertEqual(len(s['answers']), 1)
@@ -93,6 +111,39 @@ class GameTests(unittest.TestCase):
         s = self.request('state', tv)
         self.assertEqual(s['phase'], 'judge')
         self.assertEqual(len(s['answers']), len(players))
+        return s
+
+    def finish_cinematic_voting(self, tv, s, expected_early=False):
+        if s['game'] != 'answer':
+            return s
+        self.assertEqual(s['phase'], 'vote_suspense')
+        self.assertEqual(s['closed_early'], expected_early)
+        self.assertEqual(s['answers'], {})
+        self.assertAlmostEqual(s['stage_duration_ms']/1000, server.AUDIO_LEAD_SECONDS + server.CUE_SECONDS['woosh-big'] + 4, places=3)
+        self.assertEqual(s['winners'], [])
+        old_scores = {k: v['score'] for k, v in s['players'].items()}
+        order = s['order'][:]
+        for phase, next_phase in [('vote_suspense','votes_in'), ('votes_in','revealing_answers'), ('revealing_answers', 'answer_reveal' if order else 'results')]:
+            self.fast_forward(tv,'stage_started',server.TIMED_ANSWER_STAGES[phase]+.1)
+            s=self.request('state',tv)
+            self.assertEqual(s['phase'], next_phase)
+            if phase=='vote_suspense':
+                self.assertAlmostEqual(s['stage_duration_ms']/1000,server.AUDIO_LEAD_SECONDS+server.CUE_SECONDS['votes-are-in'],places=3)
+            if phase=='votes_in':
+                self.assertEqual(s['stage_duration_ms'],2000)
+        if order:
+            for i,k in enumerate(order):
+                self.fast_forward(tv,'reveal_started',i*server.ANSWER_REVEAL_SECONDS+.1)
+                s=self.request('state',tv)
+                self.assertEqual(s['phase'],'answer_reveal')
+                self.assertEqual(s['index'],i)
+                self.assertEqual(list(s['answers']),[k])
+                self.assertEqual(s['revealed_vote_count'],list(server.rooms[tv['code']]['votes'].values()).count(k))
+                self.assertEqual({k: v['score'] for k,v in s['players'].items()},old_scores)
+                self.assertEqual(s['winners'],[])
+            self.fast_forward(tv,'reveal_started',len(order)*server.ANSWER_REVEAL_SECONDS+.1)
+            s=self.request('state',tv)
+        self.assertEqual(s['phase'],'results')
         return s
 
     def player_ids(self, players):
@@ -147,6 +198,7 @@ class GameTests(unittest.TestCase):
                 self.request('vote', players[0], target=ids[2], error='already locked')
                 for p in players[1:]:
                     s = self.request('vote', p, target=ids[0])
+                s = self.finish_cinematic_voting(tv, s)
                 self.assertEqual(s['phase'], 'results')
                 self.assertEqual(s['winners'], [ids[0]])
                 self.assertEqual([s['players'][k]['score'] for k in ids], [1, 0, 0, 0])
@@ -155,6 +207,7 @@ class GameTests(unittest.TestCase):
                 self.reveal_and_judge(tv, players, game)
                 for p, k in zip(players, (ids[1], ids[0], ids[1], ids[0])):
                     s = self.request('vote', p, target=k)
+                s = self.finish_cinematic_voting(tv, s)
                 self.assertEqual(set(s['winners']), set(ids[:2]))
                 self.assertEqual([s['players'][k]['score'] for k in ids], [2, 1, 0, 0])
                 # Verify each remaining round advances automatically and the game ends at ten.
@@ -164,6 +217,7 @@ class GameTests(unittest.TestCase):
                     self.reveal_and_judge(tv, players, game)
                     for p, k in zip(players, (ids[1], ids[0], ids[0], ids[0])):
                         s = self.request('vote', p, target=k)
+                    s = self.finish_cinematic_voting(tv, s)
                     self.assertEqual(s['phase'], 'results')
                 self.fast_forward(tv, 'results_started', server.RESULTS_SECONDS + .1)
                 s = self.request('state', tv)
@@ -171,6 +225,37 @@ class GameTests(unittest.TestCase):
                 self.assertEqual(s['round'], 10)
                 self.assertEqual(s['winners'], [ids[0]])
                 self.assertEqual(s['players'][ids[0]]['score'], 10)
+
+    def test_good_answer_closes_early_and_emits_single_activity_events(self):
+        tv, players = self.room('answer', 3)
+        self.start(tv, players)
+        ids = self.player_ids(players)
+        self.request('submit', players[0], value='First answer')
+        self.request('submit', players[0], value='Overwrite', error='already locked')
+        self.request('submit', players[1], value='Second answer')
+        self.request('submit', players[2], value='Third answer')
+        self.fast_forward(tv, 'stage_started', server.TIMED_ANSWER_STAGES['vote_intro']+.1)
+        s=self.request('state',tv)
+        self.request('vote',players[0],target=ids[1])
+        self.request('vote',players[0],target=ids[2],error='already locked')
+        s=self.request('finish',players[0])
+        self.assertEqual(len([e for e in s['events'] if e['kind']=='vote']),1)
+        self.assertEqual(len([e for e in s['events'] if e['kind']=='submit']),3)
+        self.request('vote',players[2],target=ids[1],error='Action not allowed')
+        s=self.finish_cinematic_voting(tv,s,expected_early=True)
+        self.assertEqual(s['winners'],[ids[1]])
+        self.assertEqual(s['players'][ids[1]]['score'],1)
+
+    def test_good_answer_no_entries_skips_reveals_safely(self):
+        tv, players=self.room('answer',2)
+        self.start(tv,players)
+        self.request('force',players[0])
+        self.fast_forward(tv,'stage_started',server.TIMED_ANSWER_STAGES['vote_intro']+.1)
+        s=self.request('state',tv)
+        self.assertEqual(s['phase'],'vote_suspense')
+        s=self.finish_cinematic_voting(tv,s)
+        self.assertEqual(s['winners'],[])
+        self.assertTrue(all(p['score']==0 for p in s['players'].values()))
 
     def test_no_repeats_remains_a_survival_game(self):
         tv, players = self.room('repeat', 3)
@@ -189,10 +274,14 @@ class GameTests(unittest.TestCase):
     def test_assets_and_prompts(self):
         for game in ('picture', 'answer', 'repeat'):
             self.assertGreaterEqual(len(set(server.BANK[game])), 2000)
-        for path in ['/art/answer.webp'] + list(server.CHARACTER_ART):
+        for path in ['/art/answer.webp','/art/answer-host.webp'] + list(server.CHARACTER_ART):
             with urlopen(self.base + path, timeout=3) as r:
                 self.assertEqual(r.headers['Content-Type'], 'image/webp')
                 self.assertGreater(len(r.read()), 1000)
+        for path in server.AUDIO_CUES:
+            with urlopen(self.base+path,timeout=3) as r:
+                self.assertEqual(r.headers['Content-Type'],'audio/mpeg')
+                self.assertGreater(len(r.read()),1000)
 
 
 if __name__ == '__main__':

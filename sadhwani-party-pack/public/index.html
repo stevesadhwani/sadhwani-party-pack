@@ -334,8 +334,59 @@ body[data-phase="reveal"] .photo-slot{width:100%;max-width:1000px;display:flex;j
 }
 @media(prefers-reduced-motion:reduce){.celebrating .winner-shot .written-entry{animation:none}}
 
+
+/* Good Answer! game-show interstitials and synced character performance. */
+.cinema-stage{position:relative;isolation:isolate;overflow:hidden;width:min(100%,1050px);margin:12px auto;padding:clamp(25px,4vw,55px);min-height:clamp(210px,34vh,370px);display:grid;place-items:center;border-radius:22px;border:1px solid #ddb66155;background:radial-gradient(ellipse at 50% 0,#654294 0,#30234e 44%,#14162d 88%);box-shadow:0 14px 60px #090a1c77;text-align:center}
+.cinema-stage:before{content:"";z-index:-1;position:absolute;inset:-30%;background:conic-gradient(from 15deg at 50% 0%,transparent 0deg,#fada7f15 21deg,transparent 42deg,transparent 165deg,#fada7f1a 185deg,transparent 207deg);animation:stageLights 7s ease-in-out infinite alternate}
+.cinema-stage h1{font-size:clamp(38px,6.5vw,100px);color:#fff3bb;text-shadow:0 3px 0 #9d6f2c,0 0 26px #f9cc6e33;margin:0;letter-spacing:-.04em;line-height:1.02;animation:titleArrival .55s cubic-bezier(.17,.9,.3,1.22) both}
+.cinema-stage p{margin:8px 0 0;color:var(--muted)}
+.cinema-stage .cinema-inner{display:grid;gap:16px;justify-items:center;max-width:100%}
+.cinema-progress{width:min(100%,500px);margin:0 auto}
+.cinema-progress .reveal-track{height:5px;margin:0}
+.cinema-host{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);align-items:center;gap:clamp(12px,3vw,44px);width:min(100%,1050px);padding:clamp(14px,2vw,28px);min-height:0;text-align:left;background:radial-gradient(ellipse at 23% 45%,#49336f,#22223e 65%,#14162b)}
+.cinema-host:before{opacity:.5}
+.host-intro-copy{display:grid;gap:14px;align-content:center}
+.host-intro-copy h1{font-size:clamp(39px,6vw,90px);text-transform:uppercase}
+.host-intro-copy p{font-size:clamp(14px,2vw,21px)}
+.host-sprite{background-image:url('/art/answer-host.webp');background-repeat:no-repeat;background-size:200% 100%;background-position:0 0;aspect-ratio:500/667;width:100%;max-width:400px;border-radius:17px;justify-self:center;box-shadow:0 12px 40px #090b1b66;transform-origin:50% 90%;will-change:transform}
+.host-sprite.speaking{background-position:100% 0;transform:scale(1.007) translateY(-1px)}
+.host-wave{display:flex;align-items:center;gap:4px;height:24px;padding-left:2px}
+.host-wave i{height:4px;width:4px;background:#eed89d;border-radius:8px;transition:height .065s linear}
+.host-wave.active i{height:var(--wave,8px)}
+.cinema-hold .cinema-inner h1{color:#e3dcf6;font-size:clamp(30px,5vw,68px);text-shadow:none}
+.suspense-dots{display:flex;gap:9px;justify-content:center}
+.suspense-dots i{background:var(--lime);width:10px;height:10px;border-radius:50%;animation:dotPulse 1s ease-in-out infinite}
+.suspense-dots i:nth-child(2){animation-delay:.17s}.suspense-dots i:nth-child(3){animation-delay:.34s}
+.cinematic-answer{position:relative;width:min(100%,1000px);overflow:hidden;border:1px solid #d2a85c69;background:radial-gradient(ellipse at top,#48345e,#22243d 60%,#17182e);box-shadow:0 20px 60px #07081880;border-radius:22px;padding:clamp(16px,3vw,35px);margin:10px auto;text-align:center}
+.cinematic-answer.arriving{animation:answerSnapIn .56s cubic-bezier(.2,.7,.3,1) both}
+.cinematic-answer .written-entry{font-size:clamp(26px,4.3vw,54px);color:#fff9e3;min-height:clamp(100px,20vh,220px);padding:12px 6px}
+.answer-reveal-footer{display:flex;justify-content:space-between;align-items:center;gap:18px;text-align:left;padding:12px 2px 0;border-top:1px solid #ffffff22}
+.answer-reveal-footer .name-with-avatar{font-size:clamp(18px,2.4vw,30px);font-weight:800}
+.answer-reveal-footer .avatar-frame{width:clamp(44px,5.5vw,76px);height:clamp(44px,5.5vw,76px)}
+.answer-votes{display:flex;align-items:baseline;gap:7px;flex:none;color:var(--lime);font-weight:850;background:#171a26;border:1px solid #b9ff643b;border-radius:11px;padding:7px 12px}
+.answer-votes strong{font-size:clamp(23px,3vw,45px);line-height:1;font-variant-numeric:tabular-nums}
+.answer-votes small{font-size:12px;color:#ced8b8}
+.player-card.activity-now{animation:rosterBounce .67s cubic-bezier(.2,.7,.25,1) both;z-index:1}
+.player-card.activity-now .avatar-frame{animation:avatarHop .62s cubic-bezier(.2,.7,.25,1)}
+.player-card.voted-now{animation:rosterBounce .67s cubic-bezier(.2,.7,.25,1) both}
+.voted-badge{background:#ab9bff24;color:#e3d8ff;border-color:#c5b9ff65}
+@keyframes answerSnapIn{0%{transform:translateX(82vw) scale(.88);opacity:.05}48%{transform:translateX(-17px) scale(1.018);opacity:1}68%{transform:translateX(8px) scale(.995)}84%{transform:translateX(-3px)}100%{transform:translateX(0) scale(1);opacity:1}}
+@keyframes rosterBounce{0%{transform:translateY(0);box-shadow:0 0 0 #b9ff6400}27%{transform:translateY(-9px);background:#4a624e;box-shadow:0 0 0 2px #b9ff6480,0 8px 18px #0004}55%{transform:translateY(2px)}76%{transform:translateY(-2px)}100%{transform:translateY(0);box-shadow:0 0 0 #b9ff6400}}
+@keyframes avatarHop{0%,100%{transform:translateY(0)}27%{transform:translateY(-5px) scale(1.08)}65%{transform:translateY(1px)}}
+@keyframes titleArrival{from{transform:scale(.87) translateY(12px);opacity:0}to{transform:scale(1) translateY(0);opacity:1}}
+@keyframes dotPulse{0%,65%,100%{opacity:.4;transform:translateY(0)}30%{opacity:1;transform:translateY(-7px)}}
+@keyframes stageLights{from{transform:rotate(-9deg)}to{transform:rotate(9deg)}}
+@media(min-width:800px){
+ .tv-mode .cinema-stage{margin:0 auto}
+ .tv-mode .cinema-host{grid-template-columns:minmax(0,1fr) minmax(0,1fr);max-width:1120px}
+ .tv-mode .host-sprite{width:min(100%,calc(42vh * .75));max-width:400px}
+ .tv-mode .cinematic-answer{margin:0 auto}
+}
+@media(max-width:540px){.cinema-host{grid-template-columns:1fr;text-align:center}.host-intro-copy{justify-items:center}.host-sprite{width:min(100%,240px)}.answer-reveal-footer{gap:7px}.answer-votes{padding:7px}.cinematic-answer .written-entry{font-size:clamp(26px,6vw,35px)}}
+@media(prefers-reduced-motion:reduce){.cinema-stage:before,.cinema-stage h1,.cinematic-answer.arriving,.suspense-dots i,.player-card.activity-now,.player-card.activity-now .avatar-frame,.player-card.voted-now{animation:none}.host-sprite{transform:none!important}}
+
 </style></head><body><main><header><span class="brand">SADHWANI PARTY PACK</span><div class="header-right"><span id="code" class="code"></span><span id="host-indicator" class="host-indicator" hidden>HOST</span><button id="manage" class="header-tool" onclick="openManage()" hidden>Players</button><button id="music" class="header-tool" onclick="toggleMusic()" aria-pressed="false" hidden>Music off</button><button id="sound" class="header-tool" onclick="toggleSound()" aria-pressed="false" hidden>Sound off</button></div></header><div id="error"></div><div id="app"></div></main><audio id="background-music" src="/audio/background.mp3" preload="none" loop></audio><dialog id="player-dialog" aria-labelledby="manage-title"><div class="dialog-heading"><h2 id="manage-title">Manage players</h2><button class="header-tool" onclick="$('player-dialog').close()">Close</button></div><p class="muted">Disconnected players keep their place until you remove them.</p><div id="manage-list"></div></dialog><script>
-const $=id=>document.getElementById(id), app=$('app');let session=JSON.parse(localStorage.getItem('partySession')||'null'), state, last='', busy=false, polling=false, revealTimer=null, requestEpoch=0, selectedGame="picture", eventCursor=null, countdownPlayed=null, audioContext=null, soundEnabled=false, manageSignature="", audioQueue=0, musicEnabled=false, musicDuckTimer=null, photoClock=null, photoExitTimer=null, pendingCharacter=null;const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));const btn=(s,a,cl='')=>`<button type="button" class="${cl}" onclick="${a}">${s}</button>`;const title=g=>({picture:'Picture This',answer:'Good Answer!',repeat:'No Repeats'})[g];const isVotingGame=g=>g==='picture'||g==='answer';
+const $=id=>document.getElementById(id), app=$('app');let session=JSON.parse(localStorage.getItem('partySession')||'null'), state, last='', busy=false, polling=false, revealTimer=null, requestEpoch=0, selectedGame="picture", eventCursor=null, countdownPlayed=null, audioContext=null, soundEnabled=false, manageSignature="", audioQueue=0, musicEnabled=false, musicDuckTimer=null, photoClock=null, photoExitTimer=null, pendingCharacter=null,stateReceivedAt=0;const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));const btn=(s,a,cl='')=>`<button type="button" class="${cl}" onclick="${a}">${s}</button>`;const title=g=>({picture:'Picture This',answer:'Good Answer!',repeat:'No Repeats'})[g];const isVotingGame=g=>g==='picture'||g==='answer';
 const characters={truck:'Box truck',burger:'Gemstone burger',dumbbell:'Iron dumbbell',slot:'Slot machine',bookworm:'Bookworm',buck:'Buck',trout:'Rainbow trout',bette:'Bette the rolling die',mole:'Jewel’s mole'};
 const characterImg=id=>Object.hasOwn(characters,id)?`<img src="/art/characters/${id}.webp" alt="" draggable="false">`:'';
 const avatar=id=>`<span class="avatar-frame${Object.hasOwn(characters,id)?'':' empty'}" aria-hidden="true">${characterImg(id)}</span>`;
@@ -362,18 +413,18 @@ function characterPicker(s){
 async function api(action,data={}){try{let res=await fetch('/api/'+action,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...session,...data})}),v=await res.json();if(v.error){if(action==='state'&&['Room not found','Reconnect using your original browser','You were removed from this room.'].includes(v.error)){home();$('error').textContent=v.error==='You were removed from this room.'?v.error:'That room has ended. Create or join a new room.';return null;}throw Error(v.error);}$('error').textContent='';return v}catch(e){$('error').textContent=e.message;return null}}
 function gameCards(){return ['picture','answer','repeat'].map(g=>`<button class="game-card" type="button" data-game="${g}" aria-label="${title(g)}" aria-pressed="${selectedGame===g}" onclick="chooseGame('${g}')"><img src="/art/${g}.webp" alt="${title(g)}"><span class="game-card-copy">${g==='picture'?'Find the funniest photo':g==='answer'?'Write the funniest answer':'Outlast everyone without repeats'}</span></button>`).join('')}
 function chooseGame(g){selectedGame=g;document.querySelectorAll('.game-card').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.game===g)))}
-function home(){clearTimeout(revealTimer);clearPhotoClock();stopMusic(true);requestEpoch++;document.body.classList.remove('tv-mode');delete document.body.dataset.phase;session=null;state=null;last='';pendingCharacter=null;eventCursor=null;countdownPlayed=null;soundEnabled=false;$('host-indicator').hidden=true;$('manage').hidden=true;$('sound').hidden=true;$('music').hidden=true;if($('player-dialog').open)$('player-dialog').close();localStorage.removeItem('partySession');$('code').textContent='';app.innerHTML=`<div class="home-panel"><h1>Game night.<br>Made ridiculous.</h1><h2>Choose your game</h2><div class="game-menu">${gameCards()}</div><div class="home-actions"><section><h2>Play on the TV</h2><p class="muted">Create a room on the big screen.</p>${btn('Create TV room','create()')}</section><section><h2>Join on your phone</h2><input id="room" type="text" inputmode="numeric" pattern="[0-9]{4}" autocomplete="off" placeholder="4-digit room code" maxlength="4"><input id="name" placeholder="Your nickname" maxlength="30">${btn('Join game','join()')}</section></div></div>`}
-async function create(){soundEnabled=true;unlockSound();musicEnabled=true;startMusic();let v=await api('create',{game:selectedGame});if(v){eventCursor=0;save({...v,screen:true})}else stopMusic(true)}async function join(){soundEnabled=false;stopMusic(true);let v=await api('join',{game:selectedGame,code:$('room').value.trim(),name:$('name').value});if(v)save({...v,screen:false})}
-function save(v){pendingCharacter=null;session=v;localStorage.setItem('partySession',JSON.stringify(v));last='';poll()}async function act(a,d={}){if(busy)return;requestEpoch++;busy=true;let v=await api(a,d);busy=false;if(v)show(v)}async function poll(){if(!session||busy||polling)return;let current=session,epoch=requestEpoch;polling=true;let v=await api('state');polling=false;if(v&&session===current&&epoch===requestEpoch&&!busy)show(v)}setInterval(poll,1200);
+function home(){clearTimeout(revealTimer);clearPhotoClock();stopAllCues();stopMusic(true);requestEpoch++;document.body.classList.remove('tv-mode');delete document.body.dataset.phase;session=null;state=null;last='';pendingCharacter=null;eventCursor=null;countdownPlayed=null;soundEnabled=false;$('host-indicator').hidden=true;$('manage').hidden=true;$('sound').hidden=true;$('music').hidden=true;if($('player-dialog').open)$('player-dialog').close();localStorage.removeItem('partySession');$('code').textContent='';app.innerHTML=`<div class="home-panel"><h1>Game night.<br>Made ridiculous.</h1><h2>Choose your game</h2><div class="game-menu">${gameCards()}</div><div class="home-actions"><section><h2>Play on the TV</h2><p class="muted">Create a room on the big screen.</p>${btn('Create TV room','create()')}</section><section><h2>Join on your phone</h2><input id="room" type="text" inputmode="numeric" pattern="[0-9]{4}" autocomplete="off" placeholder="4-digit room code" maxlength="4"><input id="name" placeholder="Your nickname" maxlength="30">${btn('Join game','join()')}</section></div></div>`}
+async function create(){soundEnabled=true;unlockSound();primeCues();musicEnabled=true;startMusic();let v=await api('create',{game:selectedGame});if(v){eventCursor=0;save({...v,screen:true})}else stopMusic(true)}async function join(){soundEnabled=false;stopMusic(true);let v=await api('join',{game:selectedGame,code:$('room').value.trim(),name:$('name').value});if(v)save({...v,screen:false})}
+function save(v){pendingCharacter=null;session=v;if(v.screen)primeCues();localStorage.setItem('partySession',JSON.stringify(v));last='';poll()}async function act(a,d={}){if(busy)return;requestEpoch++;busy=true;let v=await api(a,d);busy=false;if(v)show(v)}async function poll(){if(!session||busy||polling)return;let current=session,epoch=requestEpoch;polling=true;let v=await api('state');polling=false;if(v&&session===current&&epoch===requestEpoch&&!busy)show(v)}setInterval(()=>{if(session?.screen)poll()},250);setInterval(()=>{if(!session?.screen)poll()},1200);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)poll()});
 window.addEventListener('online',poll);
 async function leaveRoom(){if(busy)return;requestEpoch++;busy=true;if(session&&!session.screen)await api('leave');busy=false;home()}
 function unlockSound(){
- try{const C=window.AudioContext||window.webkitAudioContext;if(!C)return false;if(!audioContext)audioContext=new C();if(audioContext.state==='suspended')audioContext.resume().then(updateSoundButton).catch(()=>{});return true}catch(e){return false}
+ try{const C=window.AudioContext||window.webkitAudioContext;if(!C)return false;if(!audioContext)audioContext=new C();if(audioContext.state==='suspended')audioContext.resume().then(()=>{updateSoundButton();if(session?.screen){primeCues();syncCinematicAudio(state)}}).catch(()=>{});return true}catch(e){return false}
 }
 function updateSoundButton(){const b=$('sound');if(!b)return;b.hidden=!session;b.textContent=soundEnabled?(audioContext?.state==='running'?'Sound on':'Enable sound'):'Sound off';b.setAttribute('aria-pressed',String(soundEnabled&&audioContext?.state==='running'))}
-function toggleSound(){if(soundEnabled&&audioContext?.state==='running')soundEnabled=false;else{soundEnabled=true;unlockSound()}updateSoundButton()}
-const music=$('background-music'), MUSIC_VOLUME=.19;
+function toggleSound(){if(soundEnabled&&audioContext?.state==='running'){soundEnabled=false;stopAllCues()}else{soundEnabled=true;unlockSound();if(session?.screen){primeCues();syncCinematicAudio(state)}}updateSoundButton()}
+const music=$('background-music'), MUSIC_VOLUME=.19;let duckUntil=0;
 function updateMusicButton(){
  const b=$('music');if(!b)return;
  b.hidden=!session?.screen;b.textContent=musicEnabled?(music.paused?'Enable music':'Music on'):'Music off';b.setAttribute('aria-pressed',String(musicEnabled&&!music.paused));
@@ -382,9 +433,9 @@ function startMusic(){
  if(!musicEnabled)return;
  music.volume=MUSIC_VOLUME;const playback=music.play();if(playback?.catch)playback.catch(()=>updateMusicButton());updateMusicButton();
 }
-function stopMusic(reset=false){musicEnabled=false;clearTimeout(musicDuckTimer);music.pause();if(reset)try{music.currentTime=0}catch(e){}updateMusicButton()}
+function stopMusic(reset=false){musicEnabled=false;clearTimeout(musicDuckTimer);duckUntil=0;music.pause();if(reset)try{music.currentTime=0}catch(e){}updateMusicButton()}
 function toggleMusic(){if(musicEnabled&&!music.paused)stopMusic();else{musicEnabled=true;startMusic()}updateMusicButton()}
-function duckMusic(ms=750){if(!musicEnabled||music.paused)return;clearTimeout(musicDuckTimer);music.volume=.075;musicDuckTimer=setTimeout(()=>{music.volume=MUSIC_VOLUME},ms)}
+function duckMusic(ms=750){if(!musicEnabled||music.paused)return;clearTimeout(musicDuckTimer);music.volume=.055;duckUntil=Math.max(duckUntil,performance.now()+ms);musicDuckTimer=setTimeout(()=>{duckUntil=0;music.volume=MUSIC_VOLUME},Math.max(0,duckUntil-performance.now()))}
 for(const evt of ['playing','pause','error'])music.addEventListener(evt,updateMusicButton);
 async function adjustLives(delta){
  if(!state||state.phase!=='lobby'||state.game!=='repeat'||session?.screen||state.me!==state.host||busy)return;
@@ -411,11 +462,109 @@ function sound(kind,variant=0){
  }else if(kind==='tick'){tone(t,1050,.085,'triangle',.12,680);tone(t,290,.045,'sine',.06)}
  else if(kind==='kickoff'){[261,330,392,523,659,784].forEach((n,i)=>tone(t+i*.085,n,.28,'triangle',.11));tone(t+.45,1047,.42,'sine',.12);tone(t+.45,523,.42,'triangle',.07)}
 }
+
+const cueNames=['good-answer-host','time-to-vote','votes-are-in','woosh-big','woosh-small'];
+const cueBufferPromises=new Map(),activeCues=new Set();
+let cineCueKey=null,hostAnalyser=null,hostFrame=0,hostLastFrame=0,activityAudioAt=0,hostArtPreload=null;
+function getCue(name){
+ if(!cueBufferPromises.has(name)){
+  const ctx=audioContext;
+  const promise=fetch('/audio/cues/'+name+'.mp3').then(r=>{if(!r.ok)throw Error('Missing cue '+name);return r.arrayBuffer()}).then(b=>ctx.decodeAudioData(b)).catch(()=>{cueBufferPromises.delete(name);return null});
+  cueBufferPromises.set(name,promise);
+ }
+ return cueBufferPromises.get(name);
+}
+function primeCues(){
+ if(!audioContext)return;
+ for(const name of cueNames)getCue(name);
+ if(!hostArtPreload){hostArtPreload=new Image();hostArtPreload.src='/art/answer-host.webp'}
+}
+function stopPhaseCues(){
+ for(const c of Array.from(activeCues))if(c.phaseKey){try{c.source.stop()}catch(e){}activeCues.delete(c)}
+ cineCueKey=null;hostAnalyser=null;
+ if(hostFrame&&typeof cancelAnimationFrame==='function')cancelAnimationFrame(hostFrame);hostFrame=0;
+ $('host-sprite')?.classList.remove('speaking');$('host-wave')?.classList.remove('active');
+}
+function stopAllCues(){
+ stopPhaseCues();for(const c of Array.from(activeCues)){try{c.source.stop()}catch(e){}}activeCues.clear();activityAudioAt=0;clearTimeout(musicDuckTimer);duckUntil=0;if(musicEnabled)music.volume=MUSIC_VOLUME;
+}
+function animateHost(t){
+ if(!hostAnalyser){hostFrame=0;return}
+ // Sample the actual voice waveform so the mouth stops during quiet gaps.
+ if(t-hostLastFrame>70){
+  hostLastFrame=t;const data=new Uint8Array(hostAnalyser.fftSize);hostAnalyser.getByteTimeDomainData(data);
+  let energy=0;for(const v of data){const q=(v-128)/128;energy+=q*q}
+  const rms=Math.sqrt(energy/data.length),talking=rms>.024,sprite=$('host-sprite'),wave=$('host-wave');
+  if(sprite)sprite.classList.toggle('speaking',talking);
+  if(wave){wave.classList.toggle('active',talking);wave.querySelectorAll('i').forEach((el,i)=>el.style.setProperty('--wave',Math.min(22,5+rms*110*(.65+((i*7)%5)/5))+'px'))}
+ }
+ if(typeof requestAnimationFrame==='function')hostFrame=requestAnimationFrame(animateHost);
+}
+function playCue(name,{delay=0,offset=0,volume=.7,phaseKey=null,speech=false}={}){
+ if(!session?.screen||!soundEnabled||audioContext?.state!=='running')return;
+ const requested=performance.now(),room=session;
+ getCue(name).then(buffer=>{
+  if(!buffer||session!==room||!soundEnabled||audioContext?.state!=='running'||(phaseKey&&cineCueKey!==phaseKey))return;
+  const elapsed=(performance.now()-requested)/1000;
+  const wait=Math.max(0,delay-elapsed),seek=offset+Math.max(0,elapsed-delay);
+  if(seek>=buffer.duration-.015)return;
+  const ctx=audioContext,source=ctx.createBufferSource(),gain=ctx.createGain();
+  source.buffer=buffer;gain.gain.value=volume;
+  let analyser=null;
+  if(speech){analyser=ctx.createAnalyser();analyser.fftSize=256;source.connect(analyser);analyser.connect(gain);hostAnalyser=analyser;if(!hostFrame&&typeof requestAnimationFrame==='function')hostFrame=requestAnimationFrame(animateHost)}
+  else source.connect(gain);
+  gain.connect(ctx.destination);const active={source,phaseKey};activeCues.add(active);
+  source.onended=()=>{activeCues.delete(active);try{source.disconnect();gain.disconnect();analyser?.disconnect()}catch(e){}if(hostAnalyser===analyser&&analyser){hostAnalyser=null;$('host-sprite')?.classList.remove('speaking');$('host-wave')?.classList.remove('active')}};
+  duckMusic((wait+buffer.duration-seek)*1000+180);
+  source.start(ctx.currentTime+wait,seek);
+ }).catch(()=>{});
+}
+function syncCinematicAudio(s){
+ if(!s||!session?.screen||s.game!=='answer'||!soundEnabled||audioContext?.state!=='running'){if(cineCueKey)stopPhaseCues();return}
+ const phases=['host_intro','vote_intro','vote_suspense','votes_in','revealing_answers','answer_reveal'];
+ if(!phases.includes(s.phase)){if(cineCueKey)stopPhaseCues();return}
+ const key=[s.code,s.prompt_id||'intro',s.phase,s.phase==='answer_reveal'?s.order[s.index]:''].join(':');
+ if(key===cineCueKey)return;
+ stopPhaseCues();cineCueKey=key;
+ const lag=Math.max(0,performance.now()-stateReceivedAt),elapsed=((s.stage_elapsed_ms||0)+lag)/1000;
+ const lead=(s.audio_lead_ms||0)/1000;
+ const playAt=(name,start,volume,speech=false)=>playCue(name,{delay:Math.max(0,start-elapsed),offset:Math.max(0,elapsed-start),volume,phaseKey:key,speech});
+ if(s.phase==='host_intro'){
+  playAt('woosh-big',lead,.77);playAt('good-answer-host',lead+(s.cue_seconds?.['woosh-big']??.914),1,true);
+ }else if(s.phase==='vote_intro')playAt('time-to-vote',lead,1);
+ else if(s.phase==='vote_suspense')playAt('woosh-big',lead,.78);
+ else if(s.phase==='votes_in')playAt('votes-are-in',lead,1);
+ else if(s.phase==='answer_reveal'){
+  const slotElapsed=((s.reveal_elapsed_ms||0)-s.index*(s.reveal_interval_ms||5000)+lag)/1000;
+  if(slotElapsed<1.5)playCue('woosh-small',{volume:.8,phaseKey:key});
+ }
+}
+
 function playStateSounds(s){
+ const activity=new Set();
  if(eventCursor===null)eventCursor=s.event_seq||0;
- else {for(const e of s.events||[])if(e.id>eventCursor){if(e.kind==='join')sound('join',e.variant);else if(e.kind==='kickoff')sound('kickoff');}eventCursor=Math.max(eventCursor,s.event_seq||0)}
+ else {
+  const events=(s.events||[]).filter(e=>e.id>eventCursor);
+  const newActivity=events.filter(e=>(e.kind==='submit'||e.kind==='vote')&&e.prompt_id===s.prompt_id);
+  const lastVote=s.game==='answer'&&s.phase==='vote_suspense'?newActivity.filter(e=>e.kind==='vote').at(-1):null;
+  for(const e of events){
+   if(e.kind==='join')sound('join',e.variant);
+   else if(e.kind==='kickoff')sound('kickoff');
+   else if(newActivity.includes(e)){
+    activity.add(e.player);
+    // The final Good Answer! vote's whoosh is also the suspense transition,
+    // avoiding two identical effects fighting one another.
+    if(session?.screen&&e!==lastVote&&soundEnabled){
+     const at=Math.max(performance.now(),activityAudioAt);activityAudioAt=at+125;
+     playCue('woosh-big',{delay:(at-performance.now())/1000,volume:.53});
+    }
+   }
+  }
+  eventCursor=Math.max(eventCursor,s.event_seq||0);
+ }
  if(s.phase==='countdown'&&s.countdown!==countdownPlayed){countdownPlayed=s.countdown;sound('tick')}
  if(s.phase!=='countdown')countdownPlayed=null;
+ syncCinematicAudio(s);return activity;
 }
 function openManage(){if(!state||session?.screen||state.me!==state.host)return;manageSignature='';updateManage(state);$('player-dialog').showModal()}
 function updateManage(s){const host=!session?.screen&&s.me===s.host;if(!host){if($('player-dialog').open)$('player-dialog').close();return}const sig=JSON.stringify(Object.entries(s.players).map(([k,v])=>[k,v.name,v.online,v.character]));if(sig===manageSignature)return;manageSignature=sig;$('manage-list').innerHTML=Object.entries(s.players).map(([k,v])=>`<div class="manage-row"><div class="name-with-avatar">${avatar(v.character)}<div><strong>${esc(v.name)}${k===s.me?' (you)':''}</strong><small>${v.online?(v.character?'Connected':'Choosing a character'):'Offline (still playing)'}</small></div></div>${k===s.me?'':btn('Remove',`removePlayer('${k}')`)}</div>`).join('')}
@@ -463,7 +612,7 @@ function renderPhotoFrame(){
 }
 function scheduleReveal(s){
  clearTimeout(revealTimer);
- const ms=s.phase==='reveal'?s.reveal_next_in_ms:s.phase==='countdown'?s.countdown_next_in_ms:s.phase==='results'?s.results_next_in_ms:null;
+ const ms=['reveal','answer_reveal'].includes(s.phase)?s.reveal_next_in_ms:s.phase==='countdown'?s.countdown_next_in_ms:s.phase==='results'?s.results_next_in_ms:s.stage_next_in_ms;
  if(Number.isFinite(ms))revealTimer=setTimeout(poll,Math.max(40,ms+30));
 }
 function show(s){
@@ -473,9 +622,9 @@ function show(s){
   const wait=photoClock.start+photoClock.duration*photoClock.order.length-performance.now();
   if(wait>0&&wait<=1000){clearTimeout(photoExitTimer);photoExitTimer=setTimeout(()=>show(s),wait+4);return}
  }
- const previous=state;state=s;syncPhotoClock(s);scheduleReveal(s);playStateSounds(s);updateSoundButton();updateMusicButton();updateManage(s);
+ const previous=state;state=s;stateReceivedAt=performance.now();syncPhotoClock(s);scheduleReveal(s);const activity=playStateSounds(s);updateSoundButton();updateMusicButton();updateManage(s);
  const photoPhase=s.game==='picture'&&s.phase==='reveal';
- let signature=JSON.stringify({...s,index:photoPhase?undefined:s.index,answers:photoPhase?undefined:s.answers,reveal_elapsed_ms:undefined,reveal_next_in_ms:undefined,countdown_next_in_ms:undefined,results_next_in_ms:undefined,events:undefined,event_seq:undefined,players:Object.fromEntries(Object.entries(s.players).map(([k,v])=>[k,{...v,seen:0}]))});
+ let signature=JSON.stringify({...s,index:photoPhase?undefined:s.index,answers:photoPhase?undefined:s.answers,reveal_elapsed_ms:undefined,reveal_next_in_ms:undefined,countdown_next_in_ms:undefined,results_next_in_ms:undefined,stage_elapsed_ms:undefined,stage_next_in_ms:undefined,events:undefined,event_seq:undefined,players:Object.fromEntries(Object.entries(s.players).map(([k,v])=>[k,{...v,seen:0}]))});
  if(signature===last)return;
  const samePrompt=previous&&previous.prompt_id===s.prompt_id&&s.phase==='submit';
  let old=samePrompt?$('textanswer')?.value:undefined,oldfile=samePrompt?$('file')?.files[0]:undefined;last=signature;
@@ -491,16 +640,20 @@ function show(s){
  pendingCharacter=null;
  const readyCount=Object.values(players).filter(p=>p.character).length,choosingCount=Object.keys(players).length-readyCount;
  const allReady=readyCount>=2&&choosingCount===0;
- const prevSubmitted=previous?.prompt_id===s.prompt_id?new Set(previous?.submitted||[]):new Set();
- const fresh=new Set((s.submitted||[]).filter(k=>!prevSubmitted.has(k)));
- const showSubmitted=['submit','reveal','judge'].includes(s.phase);
+ const sameRound=previous&&previous.prompt_id===s.prompt_id;
+ const prevSubmitted=new Set(sameRound?previous.submitted:[]);
+ const prevVoted=new Set(sameRound?previous.voted:[]);
+ const fresh=new Set(sameRound?(s.submitted||[]).filter(k=>!prevSubmitted.has(k)):[]);
+ const freshVotes=new Set(sameRound?(s.voted||[]).filter(k=>!prevVoted.has(k)):[]);
+ const showSubmitted=['submit','reveal','judge','vote_intro','vote_suspense','votes_in','revealing_answers','answer_reveal'].includes(s.phase);
+ const showVotes=isVotingGame(s.game)&&['judge','vote_suspense','votes_in','revealing_answers','answer_reveal','results'].includes(s.phase);
  const celebrate=isVotingGame(s.game)&&s.phase==='results'&&!(previous?.prompt_id===s.prompt_id&&previous?.phase==='results');
  const hostBadge=k=>k===s.host?'<span class="host-badge">HOST</span>':'';
- const inBadge=k=>showSubmitted&&s.submitted.includes(k)?'<span class="submitted-badge" aria-label="Answer submitted">IN</span>':'';
+ const inBadge=k=>showVotes&&s.voted.includes(k)?'<span class="submitted-badge voted-badge" aria-label="Vote submitted">VOTED</span>':showSubmitted&&s.submitted.includes(k)?'<span class="submitted-badge" aria-label="Answer submitted">IN</span>':'';
  const hostActions=(buttons,label='Round controls')=>host?`<div class="host-actions"><div class="control-label">${label}</div><div class="action-row">${buttons}</div></div>`:'';
  const playerIdentity=k=>`<div class="player-identity"><span class="player-name">${name(k)}</span>${hostBadge(k)}${s.phase==='lobby'?`<span class="player-status${players[k].character?'':' choosing'}">${players[k].character?'Ready':'Choosing...'}</span>`:inBadge(k)}${players[k].online?'':'<span class="player-offline">Offline</span>'}</div>`;
  const score=k=>isVotingGame(s.game)?`<div class="player-score"><strong>${players[k].score}</strong><small>PTS</small></div>`:hearts(players[k].lives,s.starting_lives,s.phase==='results'&&previous?.phase!=='results'&&s.life_losses.includes(k));
- const playerCard=(k,withScore=true)=>`<div class="player-card${k===s.host?' is-host':''}${showSubmitted&&fresh.has(k)?' submitted-now':''}${!players[k].character?' is-choosing':''}">${avatar(players[k].character)}${playerIdentity(k)}${withScore?score(k):''}</div>`;
+ const playerCard=(k,withScore=true)=>`<div class="player-card${k===s.host?' is-host':''}${(showSubmitted||showVotes)&&(fresh.has(k)||freshVotes.has(k)||activity.has(k))?' activity-now':''}${showVotes&&freshVotes.has(k)?' voted-now':''}${!players[k].character?' is-choosing':''}">${avatar(players[k].character)}${playerIdentity(k)}${withScore?score(k):''}</div>`;
  const promptContext=()=>`<div class="prompt-context">${esc(s.prompt)}</div>`;
  const author=(k,penalized=false)=>`<div class="answer-author"><div class="author-name">${avatar(players[k]?.character)}<strong>${name(k)}</strong></div>${penalized?'<span class="penalty-badge">LOSES LIFE</span>':''}</div>`;
  const repeatCard=k=>`<div class="tile answer-card${s.marked.includes(k)?' penalized':''}"><div class="repeat-answer">${esc(s.answers[k])}</div>${author(k,s.marked.includes(k))}${host?btn(s.marked.includes(k)?'Clear penalty':'Mark as repeat',`act('mark',{target:'${k}'})`,'secondary penalty-control'):''}</div>`;
@@ -508,7 +661,7 @@ function show(s){
  const winnerCard=k=>`<article class="winner-card"><div class="winner-shot">${answer(s.answers[k],s.game)}</div><div class="winner-caption"><div class="winner-person">${avatar(players[k].character)}<div><div class="winner-name">${name(k)}</div><div class="winner-votes">${s.counts[k]} ${s.counts[k]===1?'vote':'votes'}</div></div></div>${winnerScore(k)}</div></article>`;
  const startingLives=s.starting_lives||3;
  const lifeSetting=`<div class="lives-setting"><span class="lives-setting-label">Starting lives per player</span><div class="lives-stepper"><button type="button" aria-label="Decrease starting lives" data-delta="-1" onclick="adjustLives(-1)" ${startingLives<=1?'disabled':''}>−</button><output aria-live="polite">${startingLives}</output><button type="button" aria-label="Increase starting lives" data-delta="1" onclick="adjustLives(1)" ${startingLives>=10?'disabled':''}>+</button></div>${hearts(startingLives,startingLives)}</div>`;
- let h=`<p class="round-label">${s.phase==='lobby'?title(s.game)+' | Lobby':'Round '+s.round+(isVotingGame(s.game)?' / 10':'')}</p>`;
+ let h=s.phase==='host_intro'?'':`<p class="round-label">${s.phase==='lobby'?title(s.game)+' | Lobby':'Round '+s.round+(isVotingGame(s.game)?' / 10':'')}</p>`;
  if(s.phase==='lobby'){
   if(tv){
    h+=`<h1>Join the party</h1><div class="join-link">Open ${esc(location.host)} on your phone</div><div class="join-code" aria-label="Room code ${s.code}">${s.code}</div><p class="lobby-status">${readyCount} ready${choosingCount?` · ${choosingCount} choosing a character`:''}</p><p class="muted">${!s.host?'Waiting for players to join':choosingCount?'Waiting for everyone to choose before '+name(s.host)+' starts':'Waiting for '+name(s.host)+' to start'}</p>${s.game==='repeat'?`<div class="lives-summary">Starting lives ${hearts(startingLives,startingLives)}</div>`:''}`;
@@ -519,6 +672,22 @@ function show(s){
   }
  }
  if(s.phase==='countdown')h+=`<div class="countdown-stage"><h1>Get ready!</h1><div class="countdown-number" role="status" aria-label="${s.countdown} seconds">${s.countdown}</div><p class="muted">Game starts in a moment</p></div>`;
+ const stageTrack=()=>`<div class="cinema-progress"><div class="reveal-track" aria-hidden="true"><i style="--remaining:${Math.max(30,s.stage_next_in_ms||0)}ms;--start:${Math.min(1,(s.stage_next_in_ms||0)/(s.stage_duration_ms||1))}"></i></div></div>`;
+ const interstitial=(label,extra='',cls='')=>`<div class="cinema-stage ${cls}"><div class="cinema-inner"><h1>${label}</h1>${extra}${stageTrack()}</div></div>`;
+ const dots='<div class="suspense-dots" aria-hidden="true"><i></i><i></i><i></i></div>';
+ if(s.phase==='host_intro'){
+  if(tv)h+=`<div class="cinema-stage cinema-host"><div id="host-sprite" class="host-sprite" role="img" aria-label="Your game-show host holding a microphone"></div><div class="host-intro-copy"><h1>Good Answer!</h1><div id="host-wave" class="host-wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>${stageTrack()}</div></div>`;
+  else h+=interstitial('Good Answer!','<p>Watch the TV for the host introduction.</p>');
+ }
+ if(s.phase==='vote_intro')h+=promptContext()+interstitial('Time to vote!',tv?'':'<p>Voting opens in a moment.</p>');
+ if(s.phase==='vote_suspense')h+=promptContext()+interstitial('Tallying the votes...',dots,'cinema-hold');
+ if(s.phase==='votes_in')h+=interstitial(s.closed_early?'Voting closed!':'All votes are in!');
+ if(s.phase==='revealing_answers')h+=interstitial('Revealing answers...');
+ if(s.phase==='answer_reveal'){
+  const k=s.order[s.index],v=s.revealed_vote_count||0;
+  const animate=previous?.phase!=='answer_reveal'||previous?.prompt_id!==s.prompt_id||previous?.order?.[previous.index]!==k;
+  h+=`${promptContext()}<div class="reveal-counter"><span>Answer ${s.index+1} of ${s.order.length}</span></div><div class="reveal-track" aria-hidden="true"><i style="--remaining:${Math.max(30,s.reveal_next_in_ms||0)}ms;--start:${Math.min(1,(s.reveal_next_in_ms||0)/(s.reveal_interval_ms||5000))}"></i></div><article class="cinematic-answer${animate?' arriving':''}" aria-live="polite">${answer(s.answers[k],s.game)}<div class="answer-reveal-footer">${nameAvatar(players[k])}<span class="answer-votes"><strong>${v}</strong><small>${v===1?'vote':'votes'}</small></span></div></article>`;
+ }
  if(s.phase==='submit'){
   const total=Object.keys(players).length,submitted=s.submitted.length;
   h+=`<h2 class="prompt">${esc(s.prompt)}</h2><section class="progress"><strong>${submitted} / ${total}</strong><span class="muted">Submissions</span><div class="track"><i style="width:${total?submitted/total*100:0}%"></i></div></section>`;
@@ -530,10 +699,6 @@ function show(s){
  }
  if(s.phase==='reveal'){
   if(s.game==='picture')h+=`${promptContext()}<div id="photo-slot" class="photo-slot"></div>`;
-  else if(s.game==='answer'){
-   const k=s.order[s.index];
-   h+=`${promptContext()}<div class="reveal-counter"><span>Answer ${s.index+1} of ${s.order.length}</span><small>5 seconds per answer</small></div><div class="reveal-track" aria-hidden="true"><i style="--remaining:${Math.max(30,s.reveal_next_in_ms||0)}ms;--start:${Math.min(1,(s.reveal_next_in_ms||0)/5000)}"></i></div><section class="written-reveal reveal" aria-live="polite">${answer(s.answers[k],s.game)}</section>`;
-  }
   else{
    let k=s.order[s.index];
    h+=`${promptContext()}<div class="reveal-counter"><span>Reveal ${s.index+1} of ${s.order.length}</span><small>Automatic reveals</small></div><div class="reveal-track" aria-hidden="true"><i style="--remaining:${Math.max(30,s.reveal_next_in_ms||0)}ms"></i></div><section class="reveal repeat-reveal"><div class="reveal-avatar">${avatar(players[k]?.character)}</div><div class="reveal-content"><div class="reveal-player">${name(k)}</div><div class="repeat-answer">${esc(s.answers[k])}</div></div></section>`;
