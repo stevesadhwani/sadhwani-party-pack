@@ -54,42 +54,159 @@ img{width:100%;max-height:58vh;object-fit:contain;border-radius:12px;display:blo
 #error{color:#ff9b9b;font-size:14px}
 @media(max-width:540px){main{padding-inline:16px}.header-right{gap:5px 7px}.brand{max-width:130px}.host-indicator{padding:5px 6px;font-size:9px}header{padding:13px 0}section{padding:15px}.grid{gap:10px}.tile{padding:12px}.player-grid{grid-template-columns:1fr}.action-row{grid-template-columns:repeat(2,minmax(0,1fr))}.action-row:has(>button:only-child){grid-template-columns:1fr}.action-row button{padding:12px 8px;min-height:50px}.prompt{margin-bottom:16px}.reveal{padding:12px}}
 @media(prefers-reduced-motion:reduce){.reveal{animation:none}}
+/* Shared game-stage details and lightweight animations. */
+.room-stage,.room-footer{min-width:0}
+.room-footer{margin-top:16px}
+.join-code{display:inline-block;margin:12px auto;padding:12px 24px;background:#17192e;border:1px solid #b9ff6466;color:var(--lime);font-size:clamp(48px,9vw,100px);line-height:1;letter-spacing:.12em;text-indent:.12em;font-weight:950;font-variant-numeric:tabular-nums;border-radius:18px}
+.join-link{font-weight:750;overflow-wrap:anywhere}
+.submitted-badge{display:inline-flex;align-items:center;gap:5px;flex:none;background:#b9ff6418;color:#caff92;border:1px solid #b9ff6455;border-radius:5px;padding:4px 6px;font-size:10px;line-height:1;font-weight:850;letter-spacing:.05em;white-space:nowrap}
+.submitted-badge::before{content:"";width:7px;height:4px;border-left:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(-45deg) translateY(-1px)}
+.player-card.submitted-now{animation:playerConfirm .65s ease-out}
+.submitted-now .submitted-badge{animation:checkPop .55s cubic-bezier(.2,1.5,.5,1) both}
+@keyframes playerConfirm{0%{background:#32334e}35%{background:#5f7844;box-shadow:0 0 0 3px #b9ff6466}100%{background:#32334e;box-shadow:0 0 0 0 #b9ff6400}}
+@keyframes checkPop{from{transform:scale(.35);opacity:0}65%{transform:scale(1.12);opacity:1}to{transform:scale(1);opacity:1}}
+.reveal-track{height:5px;background:#ffffff16;border-radius:99px;overflow:hidden;margin:10px 0}
+.reveal-track>i{height:100%;width:100%;background:var(--lime);display:block;transform-origin:left;animation:revealTime var(--remaining) linear forwards}
+@keyframes revealTime{to{transform:scaleX(0)}}
+.answer-card{display:flex;flex-direction:column;gap:0;overflow:hidden;text-align:left;padding:0;border:1px solid #ffffff15}
+.repeat-answer{font-size:clamp(25px,4vw,40px);font-weight:900;line-height:1.14;letter-spacing:-.025em;padding:20px;min-height:90px;display:flex;align-items:center;overflow-wrap:anywhere;word-break:break-word}
+.answer-author{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px 12px;border-top:1px solid #ffffff1c;background:#17192e;padding:12px 16px;color:#c4c3eb;font-size:14px;line-height:1.25}
+.author-name{display:flex;align-items:center;gap:8px;flex-wrap:wrap;min-width:0;overflow-wrap:anywhere}.author-label{color:var(--muted);font-size:10px;font-weight:800;letter-spacing:.085em;text-transform:uppercase}.author-name strong{font-size:16px;color:var(--ink);font-weight:750;min-width:0}
+.penalty-badge{color:#ffd1a6;border:1px solid #ffc27c55;background:#ffc27c15;border-radius:6px;padding:4px 7px;font-size:11px;font-weight:800;white-space:nowrap}
+.penalty-control{margin:10px 12px 12px;font-size:14px}.answer-card.penalized{border-color:#ffc27c6b}
+.repeat-reveal{overflow:hidden;padding:0;max-width:900px;width:100%;margin:16px auto}
+.repeat-reveal .repeat-answer{justify-content:center;min-height:clamp(140px,26vh,280px);text-align:center;font-size:clamp(42px,7vw,100px);padding:24px}
+.repeat-reveal .answer-author{justify-content:center;padding:15px}
+.repeat-reveal .author-name strong{font-size:clamp(17px,2.8vw,27px)}
+.vote-progress{display:flex;align-items:center;gap:10px;color:#d9d8f0;font-size:14px;line-height:1.3;margin:12px 0 18px}.vote-progress strong{color:var(--lime);white-space:nowrap}
+.winner-heading{font-size:clamp(34px,5vw,68px);line-height:1.02;font-weight:950;letter-spacing:-.035em;margin:6px 0 14px;color:#e7fb9b}
+.winner-hero{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,255px),1fr));gap:16px;width:100%;max-width:1100px;margin:12px auto 18px}
+.winner-hero.single{max-width:790px}
+.winner-card{background:radial-gradient(ellipse at top,#4c6046,#222440 65%);border:2px solid #b9ff6480;border-radius:20px;padding:12px;overflow:hidden;position:relative;box-shadow:0 0 32px #b9ff6420;text-align:center}
+.winner-shot{background:#101121;overflow:hidden;border-radius:13px}
+.winner-shot img{width:100%;height:auto;max-height:43vh;object-fit:contain;border-radius:0}
+.winner-caption{display:flex;align-items:center;justify-content:space-between;text-align:left;gap:12px;padding:14px 4px 4px}
+.winner-person{min-width:0;overflow-wrap:anywhere}
+.winner-name{font-size:clamp(19px,3vw,31px);font-weight:900;line-height:1.12}
+.winner-votes{font-size:13px;color:#d4d9c9;margin-top:3px;font-weight:650}
+.winner-score{position:relative;display:grid;grid-template-columns:auto auto;align-items:center;column-gap:8px;flex:none;color:#e7fb9b;background:#111b16;border:1px solid #b9ff6455;border-radius:10px;padding:7px 10px;line-height:1;white-space:nowrap}
+.winner-score small{font-size:10px;font-weight:850;letter-spacing:.06em;color:#c6d6b2}
+.score-digits{font-size:clamp(26px,4vw,44px);font-weight:950;font-variant-numeric:tabular-nums;display:grid;place-items:center;min-width:1.5ch;position:relative}
+.score-before,.score-after{grid-area:1/1}.score-before{opacity:0}
+.plus-one{position:absolute;top:0;right:8px;transform:translateY(-100%);font-weight:950;font-size:20px;color:var(--lime);opacity:0;pointer-events:none}
+.celebrating .winner-card{animation:winnerArrival .8s cubic-bezier(.2,.85,.3,1.1) both}
+.celebrating .winner-shot img{animation:winnerZoom .95s .15s cubic-bezier(.2,.8,.25,1) both}
+.celebrating .winner-score{animation:scoreGlow .7s 1.25s ease-out}
+.celebrating .score-before{animation:scoreOld .36s 1.2s cubic-bezier(.3,.6,.4,1) both}
+.celebrating .score-after{animation:scoreNew .48s 1.38s cubic-bezier(.2,1.4,.5,1) both}
+.celebrating .plus-one{animation:plusPoint .9s 1.3s ease-out both}
+@keyframes winnerArrival{0%{transform:scale(.78) translateY(18px);opacity:0}70%{transform:scale(1.025);opacity:1}100%{transform:scale(1);opacity:1}}
+@keyframes winnerZoom{from{transform:scale(.84);opacity:.25}70%{transform:scale(1.065);opacity:1}to{transform:scale(1);opacity:1}}
+@keyframes scoreOld{0%{opacity:1;transform:translateY(0)}100%{opacity:0;transform:translateY(-18px)}}
+@keyframes scoreNew{0%{opacity:0;transform:translateY(14px) scale(.7)}100%{opacity:1;transform:translateY(0) scale(1)}}
+@keyframes plusPoint{0%{opacity:0;transform:translateY(-20%) scale(.6)}35%{opacity:1;transform:translateY(-120%) scale(1.15)}75%{opacity:1}100%{opacity:0;transform:translateY(-220%)}}
+@keyframes scoreGlow{0%,100%{box-shadow:0 0 0 0 #b9ff6400}40%{box-shadow:0 0 0 5px #b9ff6455,0 0 24px #b9ff6466}}
+.vote-breakdown{display:flex;justify-content:center;flex-wrap:wrap;gap:7px;margin:14px auto 8px}
+.vote-summary{background:#242542;border:1px solid #ffffff18;border-radius:8px;padding:7px 10px;font-size:13px;display:flex;align-items:center;gap:10px;overflow-wrap:anywhere;max-width:100%;text-align:left}
+.vote-summary strong{color:#e7fb9b;flex:none;white-space:nowrap}
+/* The room creator is a presentation screen, not a stretched phone UI. */
+@media(min-width:800px){
+ .tv-mode{background:radial-gradient(ellipse at 50% 34%,#34346c 0,#1a1b35 44%,#101122 80%);font-size:clamp(17px,1.35vw,22px)}
+ .tv-mode main{max-width:1660px;width:100%;min-height:100vh;min-height:100svh;display:flex;flex-direction:column;padding:0 clamp(30px,4vw,76px) 15px}
+ .tv-mode header{padding:19px 0;flex:none;background:#15162bed}
+ .tv-mode .brand{max-width:none;font-size:clamp(15px,1.35vw,23px)}
+ .tv-mode .code{font-size:clamp(24px,2.4vw,38px)}
+ .tv-mode #app{flex:1;display:flex;flex-direction:column;min-height:0}
+ .tv-mode .room-stage{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center;padding:clamp(16px,3vh,36px) 0;width:100%}
+ .tv-mode .room-stage>h1{font-size:clamp(45px,6vw,105px);margin:0 0 8px;line-height:1.02}
+ .tv-mode .room-stage>h2:not(.prompt){font-size:clamp(34px,3.5vw,58px);margin:0}
+ .tv-mode .round-label{font-size:clamp(13px,1.3vw,19px);margin:0 0 6px;letter-spacing:.13em}
+ .tv-mode .join-code{font-size:clamp(70px,10vw,152px);padding:15px 42px;margin:3px auto 7px;box-shadow:0 12px 40px #090b1c66}
+ .tv-mode .lobby-status{font-size:clamp(16px,1.8vw,28px);margin:4px 0;color:var(--muted)}
+ .tv-mode .join-link{font-size:clamp(17px,1.9vw,30px);margin:3px 0 5px;color:#dce1f9}
+ .tv-mode .room-footer{flex:none;margin-top:4px;display:flex;flex-direction:column;align-items:stretch}
+ .tv-mode .players-panel{margin:0;padding:12px;background:#16172bd9;border-radius:14px}
+ .tv-mode .players-heading{font-size:14px;margin-bottom:8px;text-align:left}
+ .tv-mode .player-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:8px}
+ .tv-mode .player-card{padding:10px 12px 10px 15px;min-height:48px}
+ .tv-mode .player-name{font-size:clamp(15px,1.3vw,20px)}
+ .tv-mode .host-badge,.tv-mode .submitted-badge{font-size:10px}
+ .tv-mode .player-score strong{font-size:clamp(22px,1.9vw,30px)}
+ .tv-mode .leave-button{align-self:flex-end;font-size:12px;padding:7px 10px;min-height:32px;opacity:.75}
+ .tv-mode .prompt{font-size:clamp(36px,4.35vw,72px);line-height:1.12;max-width:1250px;margin:0 auto 10px}
+ .tv-mode .progress{width:min(100%,650px);margin:10px auto;justify-content:center}
+ .tv-mode .prompt-context{font-size:clamp(18px,2vw,28px);max-width:1050px;margin:0 auto 10px;border:0;padding:0;text-align:center}
+ .tv-mode .reveal-counter{width:min(100%,850px);margin:0 auto;font-size:clamp(15px,1.5vw,22px)}
+ .tv-mode .reveal-track{width:min(100%,850px);margin:0 auto}
+ .tv-mode .photo-reveal{width:min(100%,1000px);padding:12px;margin:0 auto;max-height:48vh}
+ .tv-mode .photo-reveal img{max-height:44vh}
+ .tv-mode .repeat-reveal{width:min(100%,1000px);margin:0 auto}
+ .tv-mode .repeat-reveal .repeat-answer{min-height:clamp(150px,26vh,310px)}
+ .tv-mode .grid{width:100%;margin:6px auto;grid-template-columns:repeat(auto-fit,minmax(min(100%,235px),1fr));gap:16px;text-align:left}
+ .tv-mode .grid .vote-tile img{max-height:26vh}
+ .tv-mode .vote-progress{margin:0 auto 4px;font-size:clamp(15px,1.5vw,20px)}
+ .tv-mode .winner-heading{font-size:clamp(38px,5vw,80px);margin:0}
+ .tv-mode .winner-hero{margin:0 auto 4px;max-width:1250px}
+ .tv-mode .winner-hero.single{max-width:850px}
+ .tv-mode .winner-shot img{max-height:40vh}
+ .tv-mode .winner-hero:not(.single) .winner-shot img{max-height:32vh}
+ .tv-mode .winner-caption{padding:10px 5px 1px}
+ .tv-mode .vote-breakdown{margin:0 auto}
+ @media(max-height:760px){.tv-mode .room-stage{gap:6px;padding:12px 0}.tv-mode .prompt{font-size:clamp(28px,3.9vw,58px)}.tv-mode .winner-shot img{max-height:34vh}.tv-mode .winner-hero:not(.single) .winner-shot img{max-height:28vh}}
+}
+@media(max-width:540px){.answer-card .repeat-answer{min-height:80px;font-size:26px;padding:16px}.answer-card .answer-author{padding:12px}.winner-caption{gap:8px}.winner-card{padding:9px}.winner-shot img{max-height:48vh}.winner-score{padding:7px}.winner-name{font-size:21px}}
+@media(prefers-reduced-motion:reduce){.player-card.submitted-now,.submitted-now .submitted-badge,.celebrating .winner-card,.celebrating .winner-shot img,.celebrating .winner-score,.celebrating .score-before,.celebrating .score-after,.celebrating .plus-one{animation:none}.score-before,.plus-one{opacity:0}.score-after{opacity:1}}
 </style></head><body><main><header><span class="brand">SADHWANI PARTY PACK</span><div class="header-right"><span id="code" class="code"></span><span id="host-indicator" class="host-indicator" hidden>HOST</span></div></header><div id="error"></div><div id="app"></div></main><script>
-const $=id=>document.getElementById(id), app=$('app');let session=JSON.parse(localStorage.getItem('partySession')||'null'), state, last='', busy=false, polling=false, revealTimer=null;const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));const btn=(s,a,cl='')=>`<button type="button" class="${cl}" onclick="${a}">${s}</button>`;const title=g=>g==='picture'?'Picture This':'No Repeats';
+const $=id=>document.getElementById(id), app=$('app');let session=JSON.parse(localStorage.getItem('partySession')||'null'), state, last='', busy=false, polling=false, revealTimer=null, requestEpoch=0;const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));const btn=(s,a,cl='')=>`<button type="button" class="${cl}" onclick="${a}">${s}</button>`;const title=g=>g==='picture'?'Picture This':'No Repeats';
 async function api(action,data={}){try{let res=await fetch('/api/'+action,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...session,...data})}),v=await res.json();if(v.error){if(action==='state'&&['Room not found','Reconnect using your original browser'].includes(v.error)){home();$('error').textContent='That room has ended. Create or join a new room.';return null;}throw Error(v.error);}$('error').textContent='';return v}catch(e){$('error').textContent=e.message;return null}}
-function home(){clearTimeout(revealTimer);session=null;state=null;last='';$('host-indicator').hidden=true;localStorage.removeItem('partySession');$('code').textContent='';app.innerHTML=`<h1>Game night.<br>Made ridiculous.</h1><section><h2>Choose your game</h2><select id="game"><option value="picture">Picture This - image showdown</option><option value="repeat">No Repeats - survival trivia</option></select>${btn('Create TV room','create()')}<hr><h2>Join on your phone</h2><input id="room" placeholder="Room code" maxlength="5" style="text-transform:uppercase"><input id="name" placeholder="Your nickname" maxlength="30">${btn('Join game','join()')}</section>`}
-async function create(){let v=await api('create',{game:$('game').value});if(v)save({...v,screen:true})}async function join(){let v=await api('join',{game:$('game').value,code:$('room').value.trim().toUpperCase(),name:$('name').value});if(v)save({...v,screen:false})}function save(v){session=v;localStorage.setItem('partySession',JSON.stringify(v));last='';poll()}async function act(a,d={}){if(busy)return;busy=true;let v=await api(a,d);busy=false;if(v)show(v)}async function poll(){if(!session||busy||polling)return;let current=session;polling=true;let v=await api('state');polling=false;if(v&&session===current&&!busy)show(v)}setInterval(poll,1200);
+function home(){clearTimeout(revealTimer);requestEpoch++;document.body.classList.remove('tv-mode');delete document.body.dataset.phase;session=null;state=null;last='';$('host-indicator').hidden=true;localStorage.removeItem('partySession');$('code').textContent='';app.innerHTML=`<h1>Game night.<br>Made ridiculous.</h1><section><h2>Choose your game</h2><select id="game"><option value="picture">Picture This - image showdown</option><option value="repeat">No Repeats - survival trivia</option></select>${btn('Create TV room','create()')}<hr><h2>Join on your phone</h2><input id="room" type="text" inputmode="numeric" pattern="[0-9]{4}" autocomplete="off" placeholder="4-digit room code" maxlength="4"><input id="name" placeholder="Your nickname" maxlength="30">${btn('Join game','join()')}</section>`}
+async function create(){let v=await api('create',{game:$('game').value});if(v)save({...v,screen:true})}async function join(){let v=await api('join',{game:$('game').value,code:$('room').value.trim(),name:$('name').value});if(v)save({...v,screen:false})}function save(v){session=v;localStorage.setItem('partySession',JSON.stringify(v));last='';poll()}async function act(a,d={}){if(busy)return;requestEpoch++;busy=true;let v=await api(a,d);busy=false;if(v)show(v)}async function poll(){if(!session||busy||polling)return;let current=session,epoch=requestEpoch;polling=true;let v=await api('state');polling=false;if(v&&session===current&&epoch===requestEpoch&&!busy)show(v)}setInterval(poll,1200);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)poll()});
 window.addEventListener('online',poll);
-async function leaveRoom(){if(busy)return;busy=true;if(session&&!session.screen)await api('leave');busy=false;home()}
+async function leaveRoom(){if(busy)return;requestEpoch++;busy=true;if(session&&!session.screen)await api('leave');busy=false;home()}
 function answer(v,g){return g==='picture'?`<img src="${esc(v)}" alt="Player submission">`:esc(v)}
 function scheduleReveal(s){
  clearTimeout(revealTimer);
- if(s.game==='picture'&&s.phase==='reveal'&&Number.isFinite(s.reveal_next_in_ms)){
+ if(s.phase==='reveal'&&Number.isFinite(s.reveal_next_in_ms)){
   // Refresh near the shared server boundary as well as on regular heartbeats.
   revealTimer=setTimeout(poll,Math.max(40,s.reveal_next_in_ms+45));
  }
 }
 function show(s){
- state=s;scheduleReveal(s);
+ const previous=state;state=s;scheduleReveal(s);
  let signature=JSON.stringify({...s,reveal_next_in_ms:undefined,players:Object.fromEntries(Object.entries(s.players).map(([k,v])=>[k,{...v,seen:0}]))});
  if(signature===last)return;
- let old=$('textanswer')?.value,oldfile=$('file')?.files[0];last=signature;
+ const samePrompt=previous&&previous.prompt_id===s.prompt_id&&s.phase==='submit';
+ let old=samePrompt?$('textanswer')?.value:undefined,oldfile=samePrompt?$('file')?.files[0]:undefined;last=signature;
  $('code').textContent='ROOM '+s.code;
- let tv=session.screen,host=s.me===s.host&&!tv,players=s.players, name=k=>esc(players[k]?.name), onlineCount=Object.values(players).filter(p=>p.online).length;
+ let tv=Boolean(session.screen),host=s.me===s.host&&!tv,players=s.players, name=k=>esc(players[k]?.name), onlineCount=Object.values(players).filter(p=>p.online).length;
+ document.body.classList.toggle('tv-mode',tv);
+ document.body.dataset.phase=s.phase;
  $('host-indicator').hidden=!host;
+ const prevSubmitted=previous?.prompt_id===s.prompt_id?new Set(previous?.submitted||[]):new Set();
+ const fresh=new Set((s.submitted||[]).filter(k=>!prevSubmitted.has(k)));
+ const showSubmitted=['submit','reveal','judge'].includes(s.phase);
+ const celebrate=s.game==='picture'&&s.phase==='results'&&!(previous?.prompt_id===s.prompt_id&&previous?.phase==='results');
  const hostBadge=k=>k===s.host?'<span class="host-badge">HOST</span>':'';
+ const inBadge=k=>showSubmitted&&s.submitted.includes(k)?'<span class="submitted-badge" aria-label="Answer submitted">IN</span>':'';
  const hostActions=(buttons,label='Round controls')=>host?`<div class="host-actions"><div class="control-label">${label}</div><div class="action-row">${buttons}</div></div>`:'';
- const playerIdentity=k=>`<div class="player-identity">${hostBadge(k)}<span class="player-name">${name(k)}</span>${players[k].online?'':'<span class="player-offline">Offline</span>'}</div>`;
+ const playerIdentity=k=>`<div class="player-identity">${hostBadge(k)}<span class="player-name">${name(k)}</span>${inBadge(k)}${players[k].online?'':'<span class="player-offline">Offline</span>'}</div>`;
  const score=k=>`<div class="player-score"><strong>${s.game==='picture'?players[k].score:players[k].lives}</strong><small>${s.game==='picture'?'PTS':players[k].lives===1?'LIFE':'LIVES'}</small></div>`;
- const playerCard=(k,withScore=true)=>`<div class="player-card${k===s.host?' is-host':''}">${playerIdentity(k)}${withScore?score(k):''}</div>`;
+ const playerCard=(k,withScore=true)=>`<div class="player-card${k===s.host?' is-host':''}${showSubmitted&&fresh.has(k)?' submitted-now':''}">${playerIdentity(k)}${withScore?score(k):''}</div>`;
  const promptContext=()=>`<div class="prompt-context">${esc(s.prompt)}</div>`;
+ const author=(k,penalized=false)=>`<div class="answer-author"><div class="author-name"><span class="author-label">Player</span><strong>${name(k)}</strong></div>${penalized?'<span class="penalty-badge">LOSES LIFE</span>':''}</div>`;
+ const repeatCard=k=>`<div class="tile answer-card${s.marked.includes(k)?' penalized':''}"><div class="repeat-answer">${esc(s.answers[k])}</div>${author(k,s.marked.includes(k))}${host?btn(s.marked.includes(k)?'Clear penalty':'Mark as repeat',`act('mark',{target:'${k}'})`,'secondary penalty-control'):''}</div>`;
+ const winnerScore=k=>`<div class="winner-score" aria-label="${players[k].score} points, one point gained"><div class="score-digits" aria-hidden="true"><span class="score-before">${Math.max(0,players[k].score-1)}</span><span class="score-after">${players[k].score}</span></div><small>PTS</small><span class="plus-one" aria-hidden="true">+1</span></div>`;
+ const winnerCard=k=>`<article class="winner-card"><div class="winner-shot">${answer(s.answers[k],s.game)}</div><div class="winner-caption"><div class="winner-person"><div class="winner-name">${name(k)}</div><div class="winner-votes">${s.counts[k]} ${s.counts[k]===1?'vote':'votes'}</div></div>${winnerScore(k)}</div></article>`;
  let h=`<p class="round-label">${s.phase==='lobby'?title(s.game)+' | Lobby':'Round '+s.round+(s.game==='picture'?' / 10':'')}</p>`;
  if(s.phase==='lobby'){
-  h+=`<h1>Join the party</h1>${tv?`<p>Open <b>${esc(location.host)}</b> on your phone and enter room <b>${s.code}</b>.</p>`:host?'':'<p>You are in! Keep this page open and wait for the host to start.</p>'}<p class="muted">${onlineCount} connected player${onlineCount===1?'':'s'}</p>`;
-  if(host)h+=`<section class="start-panel"><h2>Ready to start?</h2><p>${onlineCount>=2?'Start when everyone is in.':'Waiting for at least 2 connected players.'}</p><button class="start-button" onclick="act('start')" ${onlineCount<2?'disabled':''}>Start Game</button></section>`;
-  else h+=`<section><h2>${s.host?'Waiting for '+name(s.host)+' to start':'Waiting for players'}</h2><p>${s.host?'The host can start the game on their phone.':'The first connected player becomes the host.'}</p></section>`;
-  h+=`<div class="player-grid">${Object.keys(players).map(k=>playerCard(k,false)).join('')}</div>`;
+  if(tv){
+   h+=`<h1>Join the party</h1><div class="join-link">Open ${esc(location.host)} on your phone</div><div class="join-code" aria-label="Room code ${s.code}">${s.code}</div><p class="lobby-status">${s.host?'Waiting for '+name(s.host)+' to start':'Waiting for players to join'}</p>`;
+  }else{
+   h+=`<h1>Join the party</h1>${host?'':'<p>You are in! Keep this page open and wait for the host to start.</p>'}`;
+   if(host)h+=`<section class="start-panel"><h2>Ready to start?</h2><p>${onlineCount>=2?'Start when everyone is in.':'Waiting for at least 2 connected players.'}</p><button class="start-button" onclick="act('start')" ${onlineCount<2?'disabled':''}>Start Game</button></section>`;
+   else h+=`<section><h2>${s.host?'Waiting for '+name(s.host)+' to start':'Waiting for players'}</h2><p>${s.host?'The host can start the game on their phone.':'The first connected player becomes the host.'}</p></section>`;
+  }
  }
  if(s.phase==='submit'){
   const total=Object.keys(players).length,submitted=s.submitted.length;
@@ -102,23 +219,35 @@ function show(s){
  }
  if(s.phase==='reveal'){
   let k=s.order[s.index];
-  h+=`<h2 class="prompt">${esc(s.prompt)}</h2><div class="reveal-counter"><span>Reveal ${s.index+1} of ${s.order.length}</span>${s.game==='picture'?'<small>Automatic reveals</small>':''}</div><section class="reveal">${answer(s.answers[k],s.game)}${s.game==='repeat'?`<p class="muted">${name(k)}</p>`:''}</section>`;
-  if(s.game==='repeat')h+=hostActions(btn('Next reveal',"act('advance')"));
+  h+=`${promptContext()}<div class="reveal-counter"><span>Reveal ${s.index+1} of ${s.order.length}</span><small>Automatic reveals</small></div><div class="reveal-track" aria-hidden="true"><i style="--remaining:${Math.max(30,s.reveal_next_in_ms||0)}ms"></i></div>`;
+  h+=s.game==='picture'?`<section class="reveal photo-reveal">${answer(s.answers[k],s.game)}</section>`:`<section class="reveal repeat-reveal"><div class="repeat-answer">${esc(s.answers[k])}</div>${author(k)}</section>`;
  }
  if(s.phase==='judge'){
-  h+=`<h2>${s.game==='picture'?'Vote for your favorite':'Check for repeats'}</h2>${promptContext()}<div class="grid">${s.order.map((k,i)=>`<div class="tile vote-tile">${answer(s.answers[k],s.game)}${s.game==='picture'?`<p class="entry-label">Entry ${i+1}</p>${!tv&&k!==s.me&&!s.myvote?btn('Vote',`act('vote',{target:'${k}'})`):s.myvote===k?'Your vote':k===s.me?'Your entry':''}`:`<p>${name(k)} ${s.marked.includes(k)?'Loses life':''}</p>${host?btn('Toggle penalty',`act('mark',{target:'${k}'})`,'secondary'):''}`}</div>`).join('')}</div>`;
-  h+=hostActions(btn(s.game==='picture'?'Close voting':'Confirm penalties',"act('finish')",s.game==='picture'?'secondary':''));
+  h+=`<h2>${s.game==='picture'?'Vote for your favorite':'Check for repeats'}</h2>${promptContext()}`;
+  if(s.game==='picture'){
+   h+=`<div class="vote-progress"><strong>${s.voted.length} / ${s.voter_total??Object.keys(players).length}</strong> votes in</div><div class="grid">${s.order.map((k,i)=>`<div class="tile vote-tile">${answer(s.answers[k],s.game)}<p class="entry-label">Entry ${i+1}</p>${!tv&&k!==s.me&&!s.myvote?btn('Vote',`act('vote',{target:'${k}'})`):s.myvote===k?'Your vote':k===s.me?'Your entry':''}</div>`).join('')}</div>`;
+   h+=hostActions(btn('Close voting early',"act('finish')",'secondary'));
+  }else{
+   h+=`<div class="grid">${s.order.map(repeatCard).join('')}</div>`;
+   h+=hostActions(btn('Confirm penalties',"act('finish')"));
+  }
  }
  if(s.phase==='results'||s.phase==='end'){
-  h+=`<h1>${s.phase==='end'?'Champion!':s.game==='picture'?'Round results':s.tie?'Everyone survives!':'Survival update'}</h1>`;
-  if(s.game==='picture'||s.phase==='end')h+=`<h2>${s.winners.map(name).join(' & ')||'No winner'}</h2>`;
-  if(s.game==='picture'&&s.phase==='results')h+=`${promptContext()}<div class="grid">${s.order.map(k=>`<div class="tile">${answer(s.answers[k],s.game)}<div class="result-line"><span>${name(k)}</span><div class="player-score"><strong>${s.counts[k]}</strong><small>${s.counts[k]===1?'Vote':'Votes'}</small></div></div></div>`).join('')}</div>`;
+  if(s.game==='picture'&&s.phase==='results'){
+   h+=`<h1 class="winner-heading">${s.winners.length>1?'Round winners!':s.winners.length===1?'Round winner!':'No round winner'}</h1>${promptContext()}`;
+   if(s.winners.length)h+=`<div class="winner-hero${s.winners.length===1?' single':''}${celebrate?' celebrating':''}">${s.winners.map(winnerCard).join('')}</div>`;
+   else h+='<p>No votes were cast this round.</p>';
+   if(s.order.length)h+=`<div class="vote-breakdown">${s.order.map(k=>`<div class="vote-summary"><span>${name(k)}</span><strong>${s.counts[k]} ${s.counts[k]===1?'vote':'votes'}</strong></div>`).join('')}</div>`;
+  }else{
+   h+=`<h1>${s.phase==='end'?'Champion!':s.tie?'Everyone survives!':'Survival update'}</h1>`;
+   if(s.phase==='end')h+=`<h2>${s.winners.map(name).join(' & ')||'No winner'}</h2>`;
+  }
   if(s.phase==='results')h+=hostActions(btn('Continue',"act('next')"));
   else h+=btn('Return home','leaveRoom()');
  }
- if(s.phase!=='lobby')h+=`<section class="players-panel"><div class="players-heading">Players</div><div class="player-grid">${Object.keys(players).map(k=>playerCard(k)).join('')}</div></section>`;
- h+=btn('Leave room','leaveRoom()','secondary leave-button');
- app.innerHTML=h;
+ let roster=`<section class="players-panel"><div class="players-heading">${s.phase==='lobby'?`${onlineCount} connected player${onlineCount===1?'':'s'}`:'Players'}</div><div class="player-grid">${Object.keys(players).map(k=>playerCard(k,s.phase!=='lobby')).join('')}</div></section>`;
+ if(s.phase==='lobby'&&!Object.keys(players).length)roster='';
+ app.innerHTML=`<div class="room-stage">${h}</div><div class="room-footer">${roster}${btn('Leave room','leaveRoom()','secondary leave-button')}</div>`;
  if(old&&$('textanswer'))$('textanswer').value=old;
  if(oldfile&&$('file')){let dt=new DataTransfer();dt.items.add(oldfile);$('file').files=dt.files}
 }
