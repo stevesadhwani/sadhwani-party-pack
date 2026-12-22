@@ -1,9 +1,11 @@
 const vm=require('node:vm'),fs=require('node:fs'),assert=require('node:assert/strict');
+const fakeNode=()=>({innerHTML:'',firstChild:null,children:[],replaceChildren(...children){this.children=children;this.firstChild=children[0]||null},querySelector(){return this.frame||(this.frame=fakeNode())}});
 const nodes=Object.fromEntries(['app','code','error','host-indicator','manage','sound','music','background-music','player-dialog','manage-list'].map(k=>[k,{innerHTML:'',textContent:'',hidden:false,open:false,setAttribute(){},close(){this.open=false},pause(){},play(){return Promise.resolve()},addEventListener(){}}]));
+nodes['photo-slot']=fakeNode();
 let time=1000;const soundStarts=[];
 const duration=JSON.parse(fs.readFileSync(require('node:path').join(__dirname,'public/audio/cues/durations.json'),'utf8'));
 const stubCtx={state:'running',currentTime:10,destination:{},decodeAudioData:b=>Promise.resolve({name:b.name,duration:duration[b.name]}),createBufferSource(){return{connect(){},stop(){},disconnect(){},start(at,offset){soundStarts.push({name:this.buffer.name,at,offset})}}},createGain(){return{gain:{value:1},connect(){},disconnect(){}}},createAnalyser(){return{fftSize:256,connect(){},disconnect(){}}}};
-const js=fs.readFileSync(require('node:path').join(__dirname,'public/index.html'),'utf8').split('<script>')[1].split('</script>')[0],ctx=vm.createContext({document:{addEventListener(){},getElementById:id=>nodes[id]||null,body:{dataset:{},classList:{toggle(){},remove(){}}},createElement:()=>({}),querySelectorAll:()=>[]},window:{addEventListener(){}},localStorage:{getItem(){return null},removeItem(){},setItem(){}},location:{host:'example.com'},setInterval(){},setTimeout(){return 1},clearTimeout(){},performance:{now:()=>time},console,Image:function(){},Object,fetch:url=>Promise.resolve({ok:true,arrayBuffer:()=>Promise.resolve({name:url.split('/').at(-1).replace('.mp3','')})})});
+const js=fs.readFileSync(require('node:path').join(__dirname,'public/index.html'),'utf8').split('<script>')[1].split('</script>')[0],ctx=vm.createContext({document:{addEventListener(){},getElementById:id=>nodes[id]||null,body:{dataset:{},classList:{toggle(){},remove(){}}},createElement:fakeNode,querySelectorAll:()=>[]},window:{addEventListener(){}},localStorage:{getItem(){return null},removeItem(){},setItem(){}},location:{host:'example.com'},setInterval(){},setTimeout(){return 1},clearTimeout(){},performance:{now:()=>time},console,Image:function(){},Object,fetch:url=>Promise.resolve({ok:true,arrayBuffer:()=>Promise.resolve({name:url.split('/').at(-1).replace('.mp3','')})})});
 vm.runInContext(js,ctx);ctx.stubCtx=stubCtx;vm.runInContext('session={screen:true};audioContext=stubCtx;soundEnabled=true;eventCursor=0;primeCues()',ctx);
 const drain=()=>new Promise(r=>setImmediate(r));
 const p={a:{name:'Steven',character:'trout',online:true,lives:3,score:0},b:{name:'Alex',character:'bette',online:true,lives:3,score:0},c:{name:'Jamie',character:'mole',online:true,lives:3,score:0}};
@@ -50,6 +52,42 @@ async function run(s,screen=true){ctx.snap=s;ctx.isTV=screen;vm.runInContext('se
  assert.equal((h.match(/<button type="button" class="tile vote-tile answer-vote-card"/g)||[]).length,0);assert(h.includes('Your vote'));assert.equal((h.match(/is-complete/g)||[]).length,1);assert(!h.includes('Answer submitted'));
  h=await run({...base,game:'picture',phase:'judge',me:'a',answers:{a:'/media/own.png',b:'/media/other.png',c:'/media/third.png'},order:['a','b','c'],submitted:['a','b','c']},false);
  assert(!h.includes('/media/own.png'));assert(h.includes('/media/other.png'));
+ // No Repeats uses the same cinematic card, four-second audio slots and reaction cues.
+ const repeat={...base,game:'repeat',phase:'reveal',prompt_id:'repeat-round',order:['a','b','c'],marked:['a','b'],submitted:['a','b','c'],reveal_interval_ms:4000,reveal_reaction_delay_ms:1000};
+ n=soundStarts.length;
+ h=await run({...repeat,index:0,answers:{a:'Canada'},reveal_elapsed_ms:20,reveal_next_in_ms:3980,reveal_reaction:'bad-answer1'});
+ assert(h.includes('cinematic-answer arriving'));assert(h.includes('Answer 1 of 3'));assert(h.includes('Canada'));assert(h.includes('Exact match'));assert(!h.includes('reveal-track'));
+ assert.equal(soundStarts.length,n+2);assert.equal(soundStarts.at(-2).name,'woosh-small');assert.equal(soundStarts.at(-1).name,'bad-answer1');
+ n=soundStarts.length;
+ await run({...repeat,index:0,answers:{a:'Canada'},reveal_elapsed_ms:300,reveal_next_in_ms:3700,reveal_reaction:'bad-answer1'});
+ assert.equal(soundStarts.length,n);
+ h=await run({...repeat,index:2,answers:{c:'Mexico'},reveal_elapsed_ms:8020,reveal_next_in_ms:3980,reveal_reaction:'good-answer'});
+ assert(h.includes('No exact match'));assert.equal(soundStarts.at(-1).name,'good-answer');
+ n=soundStarts.length;await run({...repeat,index:2,answers:{c:'Mexico'},reveal_elapsed_ms:8100,reveal_next_in_ms:3900,reveal_reaction:'good-answer',me:'a'},false);
+ assert.equal(soundStarts.length,n);
+ // The TV's persistent photo clock, not a second polling clock, drives
+ // both the visible frame and its once-only entrance sound.
+ const photo={...base,game:'picture',phase:'reveal',prompt_id:'photo-round',order:['a','b','c'],submitted:['a','b','c'],photo_assets:{a:'/media/first',b:'/media/second',c:'/media/third'},reveal_interval_ms:4000};
+ n=soundStarts.length;
+ h=await run({...photo,index:-1,reveal_elapsed_ms:-1500,reveal_next_in_ms:1500});
+ assert(h.includes('photo-slot'));assert.equal(soundStarts.length,n);
+ time+=1501;vm.runInContext('renderPhotoFrame()',ctx);await drain();
+ assert.equal(soundStarts.length,n+1);assert.equal(soundStarts.at(-1).name,'woosh-small');
+ assert(vm.runInContext("photoClock.node.innerHTML.includes('cinematic-answer cinematic-photo arriving')",ctx));
+ assert(vm.runInContext("photoClock.node.innerHTML.includes('Photo 1 of 3')",ctx));
+ assert(!vm.runInContext("photoClock.node.innerHTML.includes('reveal-track')",ctx));
+ assert.equal(vm.runInContext("photoClock.node.frame.firstChild.src",ctx),'/media/first');
+ n=soundStarts.length;
+ await run({...photo,index:0,answers:{a:'/media/first'},reveal_elapsed_ms:3,reveal_next_in_ms:3997});
+ assert.equal(soundStarts.length,n);
+ time+=3999;vm.runInContext('renderPhotoFrame()',ctx);await drain();
+ assert.equal(soundStarts.length,n+1);assert.equal(vm.runInContext("photoClock.node.frame.firstChild.src",ctx),'/media/second');
+ assert.equal(vm.runInContext("photoClock.node.frame.children.length",ctx),1);
+ n=soundStarts.length;
+ await run({...photo,phase:'results',winners:['b'],order:['a','b','c'],answers:photo.photo_assets,counts:{a:0,b:2,c:1},results_elapsed_ms:0,results_next_in_ms:5000});
+ assert.equal(soundStarts.length,n+1);assert.equal(soundStarts.at(-1).name,'good-answer');
+ await run({...photo,phase:'results',winners:['b'],order:['a','b','c'],answers:photo.photo_assets,counts:{a:0,b:2,c:1},results_elapsed_ms:250,results_next_in_ms:4750});
+ assert.equal(soundStarts.length,n+1);
  h=await run({...base,phase:'lobby',me:'a',players:{...p,a:{...p.a,character:null}}},false);
  assert(h.includes('Tap a character to join the lobby.'));assert(!h.includes('>Join lobby</button>'));assert(h.includes("pickCharacter('truck')"));assert(h.includes('taken'));
  // Both voting-game lobbies have host-only round controls and shared round counts.

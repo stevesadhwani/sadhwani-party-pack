@@ -367,6 +367,10 @@ body[data-phase="reveal"] .photo-slot{width:100%;max-width:1000px;display:flex;j
 .answer-votes{display:flex;align-items:baseline;gap:7px;flex:none;color:var(--lime);font-weight:850;background:#171a26;border:1px solid #b9ff643b;border-radius:11px;padding:7px 12px}
 .answer-votes strong{font-size:clamp(23px,3vw,45px);line-height:1;font-variant-numeric:tabular-nums}
 .answer-votes small{font-size:12px;color:#ced8b8}
+.cinematic-photo{padding:clamp(6px,1vw,12px);margin:0 auto}
+.repeat-reaction{flex:none;font-size:clamp(12px,1.5vw,18px);font-weight:850;color:#d3ffb1;background:#1b3f30;border:1px solid #b9ff6460;border-radius:10px;padding:8px 12px}
+.repeat-reaction.match{color:#ffd2c8;background:#4d2637;border-color:#ff827c80}
+@media(max-width:540px){.repeat-reaction{font-size:11px;padding:7px 8px}}
 .player-card.activity-now{animation:rosterBounce .67s cubic-bezier(.2,.7,.25,1) both;z-index:1}
 .player-card.activity-now .avatar-frame{animation:avatarHop .62s cubic-bezier(.2,.7,.25,1)}
 .player-card.voted-now{animation:rosterBounce .67s cubic-bezier(.2,.7,.25,1) both}
@@ -612,26 +616,44 @@ function playCue(name,{delay=0,offset=0,volume=.7,phaseKey=null,speech=false}={}
  }).catch(()=>{});
 }
 function syncCinematicAudio(s){
- if(!s||!session?.screen||s.game!=='answer'||!soundEnabled||audioContext?.state!=='running'){if(cineCueKey)stopPhaseCues();return}
+ if(!s||!session?.screen||!soundEnabled||audioContext?.state!=='running'){if(cineCueKey)stopPhaseCues();return}
+ // Match the photo cue to the *locally visible* photo clock, not the
+ // potentially earlier/later server polling response.
+ if(s.game==='picture'&&s.phase==='reveal'){
+  const c=photoClock,idx=c?.index;
+  if(!c||idx==null||idx<0||idx>=c.order.length){if(cineCueKey)stopPhaseCues();return}
+  const key=[s.code,s.match_id||'match',s.prompt_id,'photo',c.order[idx]].join(':');
+  if(key===cineCueKey)return;
+  stopPhaseCues();cineCueKey=key;
+  const elapsed=Math.max(0,performance.now()-c.start-idx*c.duration)/1000;
+  playCue('woosh-small',{offset:elapsed,volume:.8,phaseKey:key});
+  return
+ }
+ const textReveal=s.phase==='answer_reveal'||(s.game==='repeat'&&s.phase==='reveal');
+ const photoWinner=s.game==='picture'&&s.phase==='results'&&s.winners.length>0;
  const phases=['host_intro','vote_intro','votes_in','revealing_answers','answer_reveal','results','end'];
- if(!phases.includes(s.phase)||(s.phase==='results'&&!s.winner_cue)||(s.phase==='end'&&!s.champion_cue)){if(cineCueKey)stopPhaseCues();return}
- const key=[s.code,s.match_id||'match',s.prompt_id||'intro',s.phase,s.phase==='answer_reveal'?s.order[s.index]:''].join(':');
+ const answerStage=s.game==='answer'&&phases.includes(s.phase)&&!(s.phase==='results'&&!s.winner_cue)&&!(s.phase==='end'&&!s.champion_cue);
+ if(!textReveal&&!photoWinner&&!answerStage){if(cineCueKey)stopPhaseCues();return}
+ const key=[s.code,s.match_id||'match',s.prompt_id||'intro',s.phase,textReveal?s.order[s.index]:''].join(':');
  if(key===cineCueKey)return;
  stopPhaseCues();cineCueKey=key;
  const lag=Math.max(0,performance.now()-stateReceivedAt);
- const elapsed=(lag+(s.phase==='answer_reveal'?Math.max(0,(s.reveal_elapsed_ms||0)-s.index*(s.reveal_interval_ms||4000)):s.phase==='results'?(s.results_elapsed_ms||0):s.phase==='end'?(s.champion_elapsed_ms||0):(s.stage_elapsed_ms||0)))/1000;
+ const elapsed=(lag+(textReveal?Math.max(0,(s.reveal_elapsed_ms||0)-s.index*(s.reveal_interval_ms||4000)):s.phase==='results'?(s.results_elapsed_ms||0):s.phase==='end'?(s.champion_elapsed_ms||0):(s.stage_elapsed_ms||0)))/1000;
  const lead=(s.audio_lead_ms||0)/1000;
  const playAt=(name,start,volume,speech=false)=>playCue(name,{delay:Math.max(0,start-elapsed),offset:Math.max(0,elapsed-start),volume,phaseKey:key,speech});
- if(s.phase==='host_intro'){
+ if(textReveal){
+  playAt('woosh-small',0,.8);
+  if(s.reveal_reaction)playAt(s.reveal_reaction,(s.reveal_reaction_delay_ms??1000)/1000,1);
+ }else if(photoWinner){
+  // Photos are anonymous and revealed before voting; only celebrate after
+  // their votes have actually been counted.
+  playAt('good-answer',1,1);
+ }else if(s.phase==='host_intro'){
   playAt('woosh-big',lead,.77);playAt('good-answer-host',lead+(s.cue_seconds?.['woosh-big']??.914),1,true);
  }else if(s.phase==='vote_intro')playAt(s.vote_cue||'time-to-vote',lead,1);
  else if(s.phase==='votes_in')playAt('votes-are-in',lead,1);
  else if(s.phase==='results')playAt(s.winner_cue,lead,1);
  else if(s.phase==='end')playAt(s.champion_cue,lead,1);
- else if(s.phase==='answer_reveal'){
-  playAt('woosh-small',0,.8);
-  if(s.reveal_reaction)playAt(s.reveal_reaction,(s.reveal_reaction_delay_ms??1000)/1000,1);
- }
 }
 
 function playStateSounds(s){
@@ -679,7 +701,7 @@ function syncPhotoClock(s){
   const src=s.photo_assets?.[k];if(!src)continue;
   const img=new Image();img.alt='Player submission';img.decoding='async';img.src=src;assets.set(k,img);
  }
- photoClock={key,prompt:s.prompt_id,node,assets,order:s.order.slice(),start:performance.now()-(s.reveal_elapsed_ms??0),duration:s.reveal_interval_ms||5000,index:null,timer:null};
+ photoClock={key,prompt:s.prompt_id,node,assets,order:s.order.slice(),start:performance.now()-(s.reveal_elapsed_ms??0),duration:s.reveal_interval_ms||4000,index:null,timer:null};
 }
 function renderPhotoFrame(){
  const c=photoClock,slot=$('photo-slot');if(!c||!slot)return;
@@ -690,15 +712,16 @@ function renderPhotoFrame(){
  const remaining=idx===c.order.length?0:Math.max(0,c.start+(idx+1)*c.duration-now);
  if(c.index!==idx){
   c.index=idx;
-  const label=idx<0?'Getting photos ready':idx>=c.order.length?'Preparing voting':'Reveal '+(idx+1)+' of '+c.order.length;
-  const fraction=idx>=0&&idx<c.order.length?Math.min(1,remaining/c.duration):1;
-  c.node.innerHTML=`<div class="reveal-counter"><span>${label}</span><small>${idx>=0&&idx<c.order.length?'5 seconds per photo':''}</small></div><div class="reveal-track" aria-hidden="true"><i style="--remaining:${Math.max(1,remaining)}ms;--start:${fraction}"></i></div><section class="photo-reveal" aria-live="polite"></section>`;
+  const showing=idx>=0&&idx<c.order.length;
+  const label=idx<0?'Revealing photos...':idx>=c.order.length?'Preparing voting':'Photo '+(idx+1)+' of '+c.order.length;
+  c.node.innerHTML=`<div class="reveal-counter"><span>${label}</span></div><article class="cinematic-answer cinematic-photo${showing?' arriving':''}" aria-live="polite"><div class="photo-reveal"></div></article>`;
   const frame=c.node.querySelector('.photo-reveal');
   if(idx>=0&&idx<c.order.length){
    const image=c.assets.get(c.order[idx]);
    if(image)frame.replaceChildren(image);else frame.textContent='Photo unavailable';
   }else frame.innerHTML=`<span class="photo-placeholder">${idx<0?'Getting photos ready...':'Get ready to vote!'}</span>`;
  }
+ syncCinematicAudio(state);
  if(idx<c.order.length)c.timer=setTimeout(renderPhotoFrame,Math.max(4,remaining+2));
  else poll();
 }
@@ -800,8 +823,9 @@ function show(s){
  if(s.phase==='reveal'){
   if(s.game==='picture')h+=`${promptContext()}<div id="photo-slot" class="photo-slot"></div>`;
   else{
-   let k=s.order[s.index];
-   h+=`${promptContext()}<div class="reveal-counter"><span>Reveal ${s.index+1} of ${s.order.length}</span><small>Automatic reveals</small></div><div class="reveal-track" aria-hidden="true"><i style="--remaining:${Math.max(30,s.reveal_next_in_ms||0)}ms"></i></div><section class="reveal repeat-reveal"><div class="reveal-avatar">${avatar(players[k]?.character)}</div><div class="reveal-content"><div class="reveal-player">${name(k)}</div><div class="repeat-answer">${esc(s.answers[k])}</div></div></section>`;
+   const k=s.order[s.index],repeat=s.marked.includes(k);
+   const animate=previous?.phase!=='reveal'||previous?.prompt_id!==s.prompt_id||previous?.order?.[previous.index]!==k;
+   h+=`${promptContext()}<div class="reveal-counter"><span>Answer ${s.index+1} of ${s.order.length}</span></div><article class="cinematic-answer${animate?' arriving':''}" aria-live="polite"><div class="written-entry">${esc(s.answers[k])}</div><div class="answer-reveal-footer">${nameAvatar(players[k])}<span class="repeat-reaction${repeat?' match':''}">${repeat?'Exact match':'No exact match'}</span></div></article>`;
   }
  }
  if(s.phase==='judge'){

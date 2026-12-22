@@ -103,6 +103,10 @@ class GameTests(unittest.TestCase):
         self.assertEqual(len(s['answers']), 1)
         self.assertEqual(s['index'], 0)
         duration = server.reveal_seconds(server.rooms[tv['code']])
+        self.assertEqual(duration,4)
+        self.assertEqual(s['reveal_interval_ms'],4000)
+        self.fast_forward(tv,'reveal_started',duration-.2)
+        self.assertEqual(self.request('state',tv)['index'],0)
         self.fast_forward(tv, 'reveal_started', duration + .1)
         s = self.request('state', tv)
         self.assertEqual(s['index'], 1)
@@ -195,7 +199,8 @@ class GameTests(unittest.TestCase):
         self.assertEqual(len([e for e in s['events'] if e['kind']=='character_join']),10)
 
     def test_voting_games_unique_leader_then_tie_and_ten_rounds(self):
-        self.assertEqual(server.PHOTO_REVEAL_SECONDS, 5)
+        self.assertEqual(server.PHOTO_REVEAL_SECONDS, 4)
+        self.assertEqual(server.REPEAT_REVEAL_SECONDS, 4)
         self.assertEqual(server.ANSWER_REVEAL_SECONDS, 4)
         for game in ('picture', 'answer'):
             with self.subTest(game=game):
@@ -397,6 +402,28 @@ class GameTests(unittest.TestCase):
         s=self.finish_cinematic_voting(tv,s)
         self.assertEqual(s['winners'],[])
         self.assertTrue(all(p['score']==0 for p in s['players'].values()))
+
+    def test_repeat_reveal_reactions_and_timing(self):
+        tv, players=self.room('repeat',3)
+        self.start(tv,players)
+        ids=self.player_ids(players)
+        for p,answer in zip(players,('Canada','canada','Mexico')):
+            self.request('submit',p,value=answer)
+        s=self.request('state',tv)
+        self.assertEqual(s['phase'],'reveal')
+        order=s['order']
+        for i,k in enumerate(order):
+            self.fast_forward(tv,'reveal_started',i*4+.1)
+            s=self.request('state',tv)
+            self.assertEqual(s['phase'],'reveal')
+            self.assertEqual(s['index'],i)
+            self.assertEqual(list(s['answers']),[k])
+            self.assertEqual(s['reveal_interval_ms'],4000)
+            self.assertEqual(s['reveal_reaction'],'bad-answer1' if k in ids[:2] else 'good-answer')
+            self.assertEqual(s['reveal_reaction_delay_ms'],1000)
+            self.assertTrue(all(v['lives']==3 for v in s['players'].values()))
+        self.fast_forward(tv,'reveal_started',12.1)
+        self.assertEqual(self.request('state',tv)['phase'],'judge')
 
     def test_no_repeats_remains_a_survival_game(self):
         tv, players = self.room('repeat', 3)

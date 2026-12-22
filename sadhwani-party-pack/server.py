@@ -8,8 +8,8 @@ rooms={}; lock=threading.RLock()
 MUSIC_PARTS=sorted(Path('audio').glob('loop.part*'))
 MUSIC_BYTES=b''.join(p.read_bytes() for p in MUSIC_PARTS)
 HOST_TIMEOUT = 15  # seconds without a player heartbeat
-PHOTO_REVEAL_SECONDS = 5
 ANSWER_REVEAL_SECONDS = 4
+PHOTO_REVEAL_SECONDS = ANSWER_REVEAL_SECONDS
 REVEAL_REACTION_DELAY_SECONDS = 1
 VOTING_GAMES = frozenset(("picture","answer"))
 PHOTO_PREPARE_SECONDS = 1.5
@@ -19,7 +19,7 @@ MAX_ROUNDS = 20
 DEFAULT_LIVES = 3
 MIN_LIVES = 1
 MAX_LIVES = 10
-REPEAT_REVEAL_SECONDS = 2
+REPEAT_REVEAL_SECONDS = ANSWER_REVEAL_SECONDS
 COUNTDOWN_SECONDS = 3
 RESULTS_SECONDS = 5
 # Master clock durations use the actual deployed audio assets (including their encoded padding).
@@ -91,7 +91,7 @@ def reveal(r):
   return
  r['phase']='reveal' if r['order'] else 'judge'
  if r['order']:
-  # Preload pictures before the first five-second slot starts.
+  # Preload pictures before the first four-second slot starts.
   prep=PHOTO_PREPARE_SECONDS if r['game']=='picture' else 0
   r['reveal_started']=time.monotonic()+prep
   r['index']=-1 if prep else 0
@@ -238,17 +238,18 @@ def view(r,p):
   visible=r['order'][r['index']:r['index']+1] if r['index']>=0 else []
   elapsed=time.monotonic()-r['reveal_started']
   d['reveal_next_in_ms']=max(0,round(((r['index']+1)*reveal_seconds(r)-elapsed)*1000))
+  d['reveal_elapsed_ms']=round(elapsed*1000)
+  d['reveal_interval_ms']=reveal_seconds(r)*1000
   if r['phase']=='answer_reveal':
-   d['reveal_elapsed_ms']=round(elapsed*1000)
-   d['reveal_interval_ms']=ANSWER_REVEAL_SECONDS*1000
    counts=count_votes(r);count=counts.get(visible[0],0) if visible else 0
    d['revealed_vote_count']=count
    if visible:
     d['reveal_reaction']='bad-answer1' if count==0 else 'good-answer' if count==max(counts.values(),default=0) else None
     d['reveal_reaction_delay_ms']=round(REVEAL_REACTION_DELAY_SECONDS*1000)
+  if r['game']=='repeat' and visible:
+   d['reveal_reaction']='bad-answer1' if visible[0] in r['marked'] else 'good-answer'
+   d['reveal_reaction_delay_ms']=round(REVEAL_REACTION_DELAY_SECONDS*1000)
   if r['game']=='picture':
-   d['reveal_elapsed_ms']=round(elapsed*1000)
-   d['reveal_interval_ms']=PHOTO_REVEAL_SECONDS*1000
    d['photo_assets']={k:photo_url(r,k) for k in r['order']}
  else:
   visible=r['order'] if r['phase'] in ('judge','results','end') else []
