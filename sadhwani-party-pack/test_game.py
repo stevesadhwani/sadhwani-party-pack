@@ -524,9 +524,9 @@ class GameTests(unittest.TestCase):
         self.assertEqual([s['blackjack']['seats'][k]['chips'] for k in ids],[1000]*3)
         self.assertNotEqual(s['blackjack']['hand_id'],hid)
 
-    def test_blackjack_nine_seats_early_deal_kick_and_dealer_natural(self):
-        tv,players=self.room('blackjack',9)
-        self.request('join',code=tv['code'],name='Tenth',error='Room is full')
+    def test_blackjack_five_seats_early_deal_kick_and_dealer_natural(self):
+        tv,players=self.room('blackjack',5)
+        self.request('join',code=tv['code'],name='Sixth',error='Room is full (5 players maximum)')
         self.request('set_rounds',players[0],rounds=2)
         s=self.start(tv,players);ids=self.player_ids(players);hid=s['blackjack']['hand_id']
         self.request('bj_deal',players[0],hand_id=hid,error='At least one')
@@ -536,7 +536,8 @@ class GameTests(unittest.TestCase):
         self.request('bj_deal',players[1],hand_id=hid,error='Only the host')
         self.request('bj_deal',players[0],hand_id=hid)
         s=self.request('state',tv);self.assertEqual(s['phase'],'bj_deal')
-        self.assertEqual(len(s['blackjack']['seats']),9)
+        self.assertEqual(s['max_players'],5)
+        self.assertEqual(len(s['blackjack']['seats']),5)
         self.assertTrue(all(s['blackjack']['seats'][k]['status']=='sitting' for k in ids[2:]))
         s=self.bj_forward(tv,server.BJ.DEAL_SECONDS+.1);self.assertEqual(s['phase'],'bj_dealer')
         self.assertEqual(s['blackjack']['dealer'],['AH','KC'])
@@ -546,11 +547,11 @@ class GameTests(unittest.TestCase):
         self.assertEqual(s['blackjack']['seats'][ids[0]]['hands'][0]['outcome'],'Push')
         s=self.bj_forward(tv,server.BJ.RESULT_SECONDS+.1);self.assertEqual(s['phase'],'bj_bet');self.assertEqual(s['round'],2)
         self.assertNotEqual(s['blackjack']['hand_id'],hid)
-        self.request('kick',players[0],target=ids[8])
-        self.assertNotIn(ids[8],self.request('state',tv)['blackjack']['seats'])
-        self.request('state',players[8],error='removed')
+        self.request('kick',players[0],target=ids[4])
+        self.assertNotIn(ids[4],self.request('state',tv)['blackjack']['seats'])
+        self.request('state',players[4],error='removed')
         hid=s['blackjack']['hand_id']
-        for pl in players[:8]:self.request('bj_bet',pl,amount=0,hand_id=hid)
+        for pl in players[:4]:self.request('bj_bet',pl,amount=0,hand_id=hid)
         self.assertEqual(self.request('state',tv)['phase'],'bj_results')
         self.assertEqual(self.bj_forward(tv,server.BJ.RESULT_SECONDS+.1)['phase'],'end')
 

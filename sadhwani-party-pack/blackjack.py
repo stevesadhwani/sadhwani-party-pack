@@ -2,6 +2,7 @@
 import secrets
 import time
 
+MAX_PLAYERS = 5
 STARTING_CHIPS = 1000
 MIN_BET = 10
 BET_STEP = 10

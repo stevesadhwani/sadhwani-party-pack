@@ -144,30 +144,31 @@ async function run(s,screen=true){ctx.snap=s;ctx.isTV=screen;vm.runInContext('se
  assert.equal(soundStarts.length,n+1);assert.equal(soundStarts.at(-1).name,'woosh-big');
  await run({...base,phase:'lobby',events:[{id:7,kind:'character_join',player:'a'}],event_seq:7});
  assert.equal(soundStarts.length,n+1);
- // Blackjack: nine seats on TV, private phone rendering and valid actions.
- const tablePlayers=Object.fromEntries(Array.from({length:9},(_,i)=>['seat'+i,{name:'Guest '+i,character:Object.keys({truck:1,burger:1,dumbbell:1,slot:1,bookworm:1,buck:1,trout:1,bette:1,mole:1})[i],online:true}]));
- const bjBase={...base,game:'blackjack',players:tablePlayers,host:'seat0',total_rounds:10,round:3,blackjack:null,prompt_id:null};
+ // Blackjack: five seats on TV, private phone rendering and valid actions.
+ const tablePlayers=Object.fromEntries(Array.from({length:5},(_,i)=>['seat'+i,{name:'Guest '+i,character:Object.keys({truck:1,burger:1,dumbbell:1,slot:1,bookworm:1,buck:1,trout:1,bette:1,mole:1})[i],online:true}]));
+ const bjBase={...base,game:'blackjack',players:tablePlayers,host:'seat0',total_rounds:10,max_players:5,round:3,blackjack:null,prompt_id:null};
  h=await run({...bjBase,phase:'lobby'});
- assert.equal((h.match(/data-seat=/g)||[]).length,9);assert(h.includes('Bette’s Blackjack'));assert(h.includes('ROOM')===false);assert(h.includes('1234'));
+ assert.equal((h.match(/data-seat=/g)||[]).length,5);assert(h.includes('Bette’s Blackjack'));assert(h.includes('ROOM')===false);assert(h.includes('1234'));
+ h=await run({...bjBase,phase:'lobby',players:{seat0:tablePlayers.seat0}});assert.equal((h.match(/aria-label="Open seat"/g)||[]).length,4);
  h=await run({...bjBase,phase:'lobby',me:'seat0'},false);
  assert(h.includes('Number of hands'));assert(h.includes('Start blackjack'));assert(!h.includes('Guest 1'));
  const b={hand_id:'bj1',version:1,seats:Object.fromEntries(Object.keys(tablePlayers).map(k=>[k,{chips:1000,status:'pending',hands:[]}])),turn:null,turn_hand:0,dealer:[],dealer_total:null,dealer_hidden:false,moves:[],ready_count:0,bet_count:0,min_bet:10,bet_step:10};
  const privateB={...b,seats:{seat0:b.seats.seat0}};
  h=await run({...bjBase,phase:'bj_bet',me:'seat0',blackjack:privateB},false);
- assert(h.includes('Place your bet'));assert(h.includes('placeBjBet(bjDraftAmount)'));assert(h.includes('Sit out'));assert(!h.includes('Guest 1'));
+ assert(h.includes('class="bj-mobile-table"'));assert(!h.includes('bj-mobile-panel'));assert(h.includes('class="bj-bet-spot"'));assert(h.includes('class="chip-50" aria-label="Bet 50 chips" aria-pressed="true"'));assert(h.includes('Place your bet'));assert(h.includes('placeBjBet(bjDraftAmount)'));assert(h.includes('Sit out'));assert(!h.includes('Guest 1'));
  vm.runInContext('adjustBjBet(100,true)',ctx);assert(nodes.app.innerHTML.includes('>100</output>'));
  const hands=Object.fromEntries(Object.keys(tablePlayers).map((k,i)=>[k,{chips:950,status:'playing',hands:[{cards:i===0?['8S','8H']:['KS','9C'],bet:50,status:'playing',total:i===0?16:19,soft:false,outcome:null,net:null}]}]));
- const playing={...b,seats:hands,dealer:['6D',null],dealer_total:6,dealer_hidden:true,turn:'seat0',turn_hand:0,version:2,ready_count:9,bet_count:9,moves:[]};
+ const playing={...b,seats:hands,dealer:['6D',null],dealer_total:6,dealer_hidden:true,turn:'seat0',turn_hand:0,version:2,ready_count:5,bet_count:5,moves:[]};
  h=await run({...bjBase,phase:'bj_play',blackjack:playing});
- assert.equal((h.match(/data-seat=/g)||[]).length,9);assert.equal((h.match(/Total bet 50/g)||[]).length,9);assert(h.includes('bj-card back'));assert(h.includes('Guest 8'));assert(h.includes('YOUR TURN'));assert(!h.includes('bjMove('));
+ assert.equal((h.match(/data-seat=/g)||[]).length,5);assert.equal((h.match(/Total bet 50/g)||[]).length,5);assert(h.includes('bj-card back'));assert(h.includes('Guest 4'));assert(h.includes('YOUR TURN'));assert(!h.includes('bjMove('));
  h=await run({...bjBase,phase:'bj_play',me:'seat0',blackjack:{...playing,seats:{seat0:hands.seat0},moves:['hit','stand','double','split']}},false);
- assert(h.includes('Your turn'));assert(h.includes("bjMove('hit')"));assert(h.includes("bjMove('split')"));assert(h.includes('8 of spades'));assert(!h.includes('K of spades'));assert(!h.includes('Guest 8'));
+ assert(h.includes('bj-play-actions'));assert(h.includes('6 of diamonds'));assert(h.includes('Face-down card'));assert(h.includes('Your hand'));assert(!h.includes('bj-mobile-panel'));assert(h.includes('Your turn'));assert(h.includes("bjMove('hit')"));assert(h.includes("bjMove('split')"));assert(h.includes('8 of spades'));assert(!h.includes('K of spades'));assert(!h.includes('Guest 4'));
  const splitSeat={chips:850,status:'playing',hands:[{cards:['8S','3H','KC'],bet:100,total:21,status:'stood',soft:false},{cards:['8H','2D'],bet:50,total:10,status:'playing',soft:false}]};
  h=await run({...bjBase,phase:'bj_play',me:'seat0',blackjack:{...playing,turn_hand:1,seats:{seat0:splitSeat},moves:['hit','stand']}},false);
- assert(h.includes('Your turn · Hand 2'));assert(h.includes('H1'));assert(h.includes('H2'));assert(h.includes('disabled onclick="bjMove(\'split\')"'));
+ assert(h.includes('bj-phone-hands is-split'));assert(h.includes('Your turn · Hand 2'));assert(h.includes('H1'));assert(h.includes('H2'));assert(h.includes('disabled onclick="bjMove(\'split\')"'));
  const resultSeat={chips:1100,status:'settled',hands:[{cards:['AS','KS'],bet:50,total:21,status:'settled',outcome:'Blackjack',net:75}]};
  h=await run({...bjBase,phase:'bj_results',me:'seat0',blackjack:{...playing,dealer:['6D','10C','7H'],dealer_total:23,dealer_hidden:false,turn:null,seats:{seat0:resultSeat},moves:[]}},false);
- assert(h.includes('Won 75 chips'));assert(h.includes('Blackjack +75'));assert(h.includes('1,100'));assert(!h.includes('bjMove('));
+ assert(h.includes('10 of clubs'));assert(!h.includes('Face-down card'));assert(h.includes('Won 75 chips'));assert(h.includes('Blackjack +75'));assert(h.includes('1,100'));assert(!h.includes('bjMove('));
  h=await run({...bjBase,phase:'end',winners:['seat0'],me:'seat0',blackjack:{...playing,seats:{seat0:resultSeat},moves:[]}},false);assert(h.includes('Table champion!'));assert(h.includes('Run it back'));
  // Landing paths: only Host and Join; host cards create the selected game,
  // and the player form submits only code and nickname.
@@ -192,5 +193,5 @@ async function run(s,screen=true){ctx.snap=s;ctx.isTV=screen;vm.runInContext('se
  vm.runInContext("home();showHomePage('host')",ctx);
  await vm.runInContext("create('blackjack')",ctx);
  assert.equal(vm.runInContext("joinRequests[2][1].game",ctx),'blackjack');
- console.log('PASS: intro host sprite, full ordered cue scheduling, no repeat cues on polls, submission and vote bounce indicators, title cards, per-answer animated reveal & escaping, score increment, winner announcement, tap-to-vote, green completion cards, instant character claim, once-only join whoosh, phone silent, blackjack nine-seat TV plus private mobile controls, new game creation.');
+ console.log('PASS: intro host sprite, full ordered cue scheduling, no repeat cues on polls, submission and vote bounce indicators, title cards, per-answer animated reveal & escaping, score increment, winner announcement, tap-to-vote, green completion cards, instant character claim, once-only join whoosh, phone silent, blackjack five-seat TV and felt-overlay controls plus private mobile controls, new game creation.');
 })().catch(e=>{console.error(e);process.exitCode=1});

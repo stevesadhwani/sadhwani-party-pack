@@ -231,7 +231,7 @@ def elect_host(r):
 
 def view(r,p):
  d={k:v for k,v in r.items() if k not in ('deck','screen','answers','votes','players','reveal_started','countdown_started','results_started','stage_started','champion_started','cue_cursors','kicked_keys','manual_marks','blackjack')}; d['players']={k:{**{x:y for x,y in v.items() if x!='secret'},'online':online(v)} for k,v in r['players'].items()}; d['me']=p; d['submitted']=list(r['answers']); d['voted']=list(r['votes']); d['mine']=None if r['game']=='picture' else r['answers'].get(p); d['myvote']=r['votes'].get(p)
- if r['game']=='blackjack':d['blackjack']=BJ.snapshot(r,p)
+ if r['game']=='blackjack':d['blackjack']=BJ.snapshot(r,p);d['max_players']=BJ.MAX_PLAYERS
  if r['phase']=='countdown':
   remaining=max(0,COUNTDOWN_SECONDS-(time.monotonic()-r['countdown_started']))
   d['countdown']=max(1,math.ceil(remaining))
@@ -342,7 +342,7 @@ class Handler(SimpleHTTPRequestHandler):
     else:
      r=rooms.get(a.get('code','').upper()); assert r,'Room not found'; key=a.get('key'); screen=key==r['screen']; p=next((k for k,v in r['players'].items() if v['secret']==key),None)
      if action=='join':
-      assert r['phase']=='lobby','Game already started; use your original device to reconnect'; name=a['name'].strip()[:30]; assert name,'Enter a name'; assert not any(v['name'].casefold()==name.casefold() for v in r['players'].values()),'Name already taken'; assert len(r['players'])<len(CHARACTERS),f'Room is full ({len(CHARACTERS)} players maximum)'; p=secrets.token_hex(8); secret=token(); r['players'][p]={'secret':secret,'name':name,'score':0,'lives':r['starting_lives'],'seen':time.time(),'character':None}; elect_host(r); event(r,'join',variant=secrets.randbelow(6),player=p); out={'key':secret,'code':r['code']}
+      assert r['phase']=='lobby','Game already started; use your original device to reconnect'; name=a['name'].strip()[:30]; assert name,'Enter a name'; assert not any(v['name'].casefold()==name.casefold() for v in r['players'].values()),'Name already taken'; capacity=BJ.MAX_PLAYERS if r['game']=='blackjack' else len(CHARACTERS); assert len(r['players'])<capacity,f'Room is full ({capacity} players maximum)'; p=secrets.token_hex(8); secret=token(); r['players'][p]={'secret':secret,'name':name,'score':0,'lives':r['starting_lives'],'seen':time.time(),'character':None}; elect_host(r); event(r,'join',variant=secrets.randbelow(6),player=p); out={'key':secret,'code':r['code']}
      else:
       assert key not in r['kicked_keys'],'You were removed from this room.'; assert screen or p in r['players'],'Reconnect using your original browser'; tick(r); phase=r['phase'];
       # Elect before refreshing a returning former host, so it cannot
