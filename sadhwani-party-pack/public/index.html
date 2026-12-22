@@ -233,6 +233,9 @@ body[data-phase="reveal"] .photo-slot{width:100%;max-width:1000px;display:flex;j
 .character-selection-summary span:last-child{font-size:13px;color:var(--muted);font-weight:700}
 .character-confirm button{width:100%;font-size:18px;min-height:50px}
 .character-picker .leave-button{margin-top:14px}
+.character-grid.claiming .character-tile[aria-pressed="true"]{border-color:var(--lime);background:#323c35}
+.character-grid.claiming .character-tile[aria-pressed="true"] img{filter:none;opacity:1}
+.character-joining{color:var(--lime);font-weight:700;text-align:center}
 .avatar-frame{display:inline-grid;place-items:center;flex:none;width:48px;height:48px;border-radius:10px;background:#17182c;overflow:hidden;padding:3px;vertical-align:middle}
 .avatar-frame img{width:100%;height:100%;max-height:none;object-fit:contain;border-radius:0;filter:drop-shadow(0 2px 2px #0004)}
 .avatar-frame.empty{position:relative;color:#797995}
@@ -369,7 +372,18 @@ body[data-phase="reveal"] .photo-slot{width:100%;max-width:1000px;display:flex;j
 .player-card.activity-now{animation:rosterBounce .67s cubic-bezier(.2,.7,.25,1) both;z-index:1}
 .player-card.activity-now .avatar-frame{animation:avatarHop .62s cubic-bezier(.2,.7,.25,1)}
 .player-card.voted-now{animation:rosterBounce .67s cubic-bezier(.2,.7,.25,1) both}
-.voted-badge{background:#ab9bff24;color:#e3d8ff;border-color:#c5b9ff65}
+ .voted-badge{background:#ab9bff24;color:#e3d8ff;border-color:#c5b9ff65}
+.player-card.is-complete,.tv-mode .player-card.is-complete{background:linear-gradient(130deg,#235e3e,#1b4935);border:1px solid #8bed7b91}
+.player-card.is-complete .player-name{color:#fff}
+.player-card.is-complete .submitted-badge{background:#c6ffa7;color:#153724;border-color:#c6ffa7}
+.answer-vote-card{width:100%;min-width:0;text-align:left;color:var(--ink);font:inherit;transition:background .15s,border-color .15s,transform .15s}
+button.answer-vote-card:not(:disabled):hover,button.answer-vote-card:focus-visible{border-color:var(--lime);background:#3a453e;box-shadow:0 0 0 2px #b9ff6440}
+button.answer-vote-card:active{transform:scale(.98)}
+.answer-vote-card.is-selected{border-color:var(--lime);background:#28563c}
+.answer-vote-card .vote-status{color:#c6ffa7;font-size:13px;font-weight:800}
+.answer-vote-card .vote-status.own{color:var(--muted)}
+.answer-vote-card .entry-label{display:flex;justify-content:space-between;flex-wrap:wrap;gap:5px}
+
 @keyframes answerSnapIn{0%{transform:translateX(82vw) scale(.88);opacity:.05}48%{transform:translateX(-17px) scale(1.018);opacity:1}68%{transform:translateX(8px) scale(.995)}84%{transform:translateX(-3px)}100%{transform:translateX(0) scale(1);opacity:1}}
 @keyframes rosterBounce{0%{transform:translateY(0);box-shadow:0 0 0 #b9ff6400}27%{transform:translateY(-9px);background:#4a624e;box-shadow:0 0 0 2px #b9ff6480,0 8px 18px #0004}55%{transform:translateY(2px)}76%{transform:translateY(-2px)}100%{transform:translateY(0);box-shadow:0 0 0 #b9ff6400}}
 @keyframes avatarHop{0%,100%{transform:translateY(0)}27%{transform:translateY(-5px) scale(1.08)}65%{transform:translateY(1px)}}
@@ -391,23 +405,18 @@ const characters={truck:'Box truck',burger:'Gemstone burger',dumbbell:'Iron dumb
 const characterImg=id=>Object.hasOwn(characters,id)?`<img src="/art/characters/${id}.webp" alt="" draggable="false">`:'';
 const avatar=id=>`<span class="avatar-frame${Object.hasOwn(characters,id)?'':' empty'}" aria-hidden="true">${characterImg(id)}</span>`;
 const nameAvatar=(p,name)=>`<span class="name-with-avatar">${avatar(p?.character)}<span>${name??esc(p?.name)}</span></span>`;
-function pickCharacter(id){
- if(busy||!state||state.phase!=='lobby'||state.players[state.me]?.character||!Object.hasOwn(characters,id)||Object.values(state.players).some(p=>p.character===id))return;
+async function pickCharacter(id){
+ if(busy||pendingCharacter||!state||state.phase!=='lobby'||state.players[state.me]?.character||!Object.hasOwn(characters,id)||Object.values(state.players).some(p=>p.character===id))return;
  pendingCharacter=id;last='';show(state);
-}
-async function confirmCharacter(){
- if(busy||!pendingCharacter)return;
- const id=pendingCharacter;const b=$('character-confirm');if(b)b.disabled=true;
  await act('choose_character',{character:id});
- if(!state?.players[state.me]?.character){if(b?.isConnected)b.disabled=false;poll()}
+ if(state?.phase==='lobby'&&!state.players[state.me]?.character){pendingCharacter=null;last='';show(state);poll()}
 }
 function characterPicker(s){
  const taken=new Set(Object.values(s.players).map(p=>p.character).filter(Boolean));
- if(taken.has(pendingCharacter))pendingCharacter=null;
- return `<div class="character-picker"><h1>Choose your character</h1><p class="muted">Pick an available character.</p><div class="character-availability"><span class="available-count">${Object.keys(characters).length-taken.size} available</span><span>${taken.size} taken</span></div><div class="character-grid">${Object.entries(characters).map(([id,label])=>{
+ return `<div class="character-picker"><h1>Choose your character</h1><p class="muted">Tap a character to join the lobby.</p><div class="character-availability"><span class="available-count">${Object.keys(characters).length-taken.size} available</span><span>${taken.size} taken</span></div><div class="character-grid${pendingCharacter?' claiming':''}">${Object.entries(characters).map(([id,label])=>{
   const locked=taken.has(id),selected=pendingCharacter===id;
-  return `<button type="button" class="character-tile" aria-label="${esc(label)}${locked?', taken':''}" aria-pressed="${selected}" ${locked?'disabled':''} onclick="pickCharacter('${id}')">${characterImg(id)}${locked?'<span class="taken-label"><i class="lock-icon" aria-hidden="true"></i>TAKEN</span>':selected?'<span class="character-check" aria-hidden="true"></span>':''}</button>`
- }).join('')}</div><div class="character-confirm">${pendingCharacter?`<div class="character-selection-summary">${avatar(pendingCharacter)}<span>Character selected</span></div>`:''}<button id="character-confirm" type="button" onclick="confirmCharacter()" ${pendingCharacter?'':'disabled'}>Join lobby</button></div>${btn('Leave room','leaveRoom()','secondary leave-button')}</div>`;
+  return `<button type="button" class="character-tile" aria-label="${esc(label)}${locked?', taken':''}" aria-pressed="${selected}" ${locked||pendingCharacter?'disabled':''} onclick="pickCharacter('${id}')">${characterImg(id)}${locked?'<span class="taken-label"><i class="lock-icon" aria-hidden="true"></i>TAKEN</span>':selected?'<span class="character-check" aria-hidden="true"></span>':''}</button>`
+ }).join('')}</div>${pendingCharacter?'<p class="character-joining" role="status">Joining lobby...</p>':''}${btn('Leave room','leaveRoom()','secondary leave-button')}</div>`;
 }
 
 async function api(action,data={}){try{let res=await fetch('/api/'+action,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...session,...data})}),v=await res.json();if(v.error){if(action==='state'&&['Room not found','Reconnect using your original browser','You were removed from this room.'].includes(v.error)){home();$('error').textContent=v.error==='You were removed from this room.'?v.error:'That room has ended. Create or join a new room.';return null;}throw Error(v.error);}$('error').textContent='';return v}catch(e){$('error').textContent=e.message;return null}}
@@ -463,7 +472,7 @@ function sound(kind,variant=0){
  else if(kind==='kickoff'){[261,330,392,523,659,784].forEach((n,i)=>tone(t+i*.085,n,.28,'triangle',.11));tone(t+.45,1047,.42,'sine',.12);tone(t+.45,523,.42,'triangle',.07)}
 }
 
-const cueNames=['good-answer-host','time-to-vote','votes-are-in','woosh-big','woosh-small'];
+const cueNames=['good-answer-host','time-to-vote','votes-are-in','woosh-big','woosh-small',...Array.from({length:5},(_,i)=>'good-round-'+(i+1))];
 const cueBufferPromises=new Map(),activeCues=new Set();
 let cineCueKey=null,hostAnalyser=null,hostFrame=0,hostLastFrame=0,activityAudioAt=0,hostArtPreload=null;
 function getCue(name){
@@ -521,21 +530,21 @@ function playCue(name,{delay=0,offset=0,volume=.7,phaseKey=null,speech=false}={}
 }
 function syncCinematicAudio(s){
  if(!s||!session?.screen||s.game!=='answer'||!soundEnabled||audioContext?.state!=='running'){if(cineCueKey)stopPhaseCues();return}
- const phases=['host_intro','vote_intro','vote_suspense','votes_in','revealing_answers','answer_reveal'];
- if(!phases.includes(s.phase)){if(cineCueKey)stopPhaseCues();return}
+ const phases=['host_intro','vote_intro','votes_in','revealing_answers','answer_reveal','results'];
+ if(!phases.includes(s.phase)||(s.phase==='results'&&!s.winner_cue)){if(cineCueKey)stopPhaseCues();return}
  const key=[s.code,s.prompt_id||'intro',s.phase,s.phase==='answer_reveal'?s.order[s.index]:''].join(':');
  if(key===cineCueKey)return;
  stopPhaseCues();cineCueKey=key;
- const lag=Math.max(0,performance.now()-stateReceivedAt),elapsed=((s.stage_elapsed_ms||0)+lag)/1000;
+ const lag=Math.max(0,performance.now()-stateReceivedAt),elapsed=(((s.phase==='results'?s.results_elapsed_ms:s.stage_elapsed_ms)||0)+lag)/1000;
  const lead=(s.audio_lead_ms||0)/1000;
  const playAt=(name,start,volume,speech=false)=>playCue(name,{delay:Math.max(0,start-elapsed),offset:Math.max(0,elapsed-start),volume,phaseKey:key,speech});
  if(s.phase==='host_intro'){
   playAt('woosh-big',lead,.77);playAt('good-answer-host',lead+(s.cue_seconds?.['woosh-big']??.914),1,true);
  }else if(s.phase==='vote_intro')playAt('time-to-vote',lead,1);
- else if(s.phase==='vote_suspense')playAt('woosh-big',lead,.78);
  else if(s.phase==='votes_in')playAt('votes-are-in',lead,1);
+ else if(s.phase==='results')playAt(s.winner_cue,lead,1);
  else if(s.phase==='answer_reveal'){
-  const slotElapsed=((s.reveal_elapsed_ms||0)-s.index*(s.reveal_interval_ms||5000)+lag)/1000;
+  const slotElapsed=((s.reveal_elapsed_ms||0)-s.index*(s.reveal_interval_ms||4000)+lag)/1000;
   if(slotElapsed<1.5)playCue('woosh-small',{volume:.8,phaseKey:key});
  }
 }
@@ -546,15 +555,13 @@ function playStateSounds(s){
  else {
   const events=(s.events||[]).filter(e=>e.id>eventCursor);
   const newActivity=events.filter(e=>(e.kind==='submit'||e.kind==='vote')&&e.prompt_id===s.prompt_id);
-  const lastVote=s.game==='answer'&&s.phase==='vote_suspense'?newActivity.filter(e=>e.kind==='vote').at(-1):null;
   for(const e of events){
    if(e.kind==='join')sound('join',e.variant);
+   else if(e.kind==='character_join')playCue('woosh-big',{volume:.65});
    else if(e.kind==='kickoff')sound('kickoff');
    else if(newActivity.includes(e)){
     activity.add(e.player);
-    // The final Good Answer! vote's whoosh is also the suspense transition,
-    // avoiding two identical effects fighting one another.
-    if(session?.screen&&e!==lastVote&&soundEnabled){
+    if(session?.screen&&soundEnabled){
      const at=Math.max(performance.now(),activityAudioAt);activityAudioAt=at+125;
      playCue('woosh-big',{delay:(at-performance.now())/1000,volume:.53});
     }
@@ -624,7 +631,7 @@ function show(s){
  }
  const previous=state;state=s;stateReceivedAt=performance.now();syncPhotoClock(s);scheduleReveal(s);const activity=playStateSounds(s);updateSoundButton();updateMusicButton();updateManage(s);
  const photoPhase=s.game==='picture'&&s.phase==='reveal';
- let signature=JSON.stringify({...s,index:photoPhase?undefined:s.index,answers:photoPhase?undefined:s.answers,reveal_elapsed_ms:undefined,reveal_next_in_ms:undefined,countdown_next_in_ms:undefined,results_next_in_ms:undefined,stage_elapsed_ms:undefined,stage_next_in_ms:undefined,events:undefined,event_seq:undefined,players:Object.fromEntries(Object.entries(s.players).map(([k,v])=>[k,{...v,seen:0}]))});
+ let signature=JSON.stringify({...s,index:photoPhase?undefined:s.index,answers:photoPhase?undefined:s.answers,reveal_elapsed_ms:undefined,reveal_next_in_ms:undefined,countdown_next_in_ms:undefined,results_next_in_ms:undefined,results_elapsed_ms:undefined,stage_elapsed_ms:undefined,stage_next_in_ms:undefined,events:undefined,event_seq:undefined,players:Object.fromEntries(Object.entries(s.players).map(([k,v])=>[k,{...v,seen:0}]))});
  if(signature===last)return;
  const samePrompt=previous&&previous.prompt_id===s.prompt_id&&s.phase==='submit';
  let old=samePrompt?$('textanswer')?.value:undefined,oldfile=samePrompt?$('file')?.files[0]:undefined;last=signature;
@@ -645,18 +652,25 @@ function show(s){
  const prevVoted=new Set(sameRound?previous.voted:[]);
  const fresh=new Set(sameRound?(s.submitted||[]).filter(k=>!prevSubmitted.has(k)):[]);
  const freshVotes=new Set(sameRound?(s.voted||[]).filter(k=>!prevVoted.has(k)):[]);
- const showSubmitted=['submit','reveal','judge','vote_intro','vote_suspense','votes_in','revealing_answers','answer_reveal'].includes(s.phase);
- const showVotes=isVotingGame(s.game)&&['judge','vote_suspense','votes_in','revealing_answers','answer_reveal','results'].includes(s.phase);
+ const showSubmitted=(s.game==='answer'?['submit','vote_intro']:['submit','reveal','judge']).includes(s.phase);
+ const showVotes=isVotingGame(s.game)&&['judge','votes_in','revealing_answers','answer_reveal','results'].includes(s.phase);
+ const complete=k=>s.game==='answer'&&(showVotes?s.voted.includes(k):showSubmitted&&s.submitted.includes(k));
  const celebrate=isVotingGame(s.game)&&s.phase==='results'&&!(previous?.prompt_id===s.prompt_id&&previous?.phase==='results');
  const hostBadge=k=>k===s.host?'<span class="host-badge">HOST</span>':'';
  const inBadge=k=>showVotes&&s.voted.includes(k)?'<span class="submitted-badge voted-badge" aria-label="Vote submitted">VOTED</span>':showSubmitted&&s.submitted.includes(k)?'<span class="submitted-badge" aria-label="Answer submitted">IN</span>':'';
  const hostActions=(buttons,label='Round controls')=>host?`<div class="host-actions"><div class="control-label">${label}</div><div class="action-row">${buttons}</div></div>`:'';
  const playerIdentity=k=>`<div class="player-identity"><span class="player-name">${name(k)}</span>${hostBadge(k)}${s.phase==='lobby'?`<span class="player-status${players[k].character?'':' choosing'}">${players[k].character?'Ready':'Choosing...'}</span>`:inBadge(k)}${players[k].online?'':'<span class="player-offline">Offline</span>'}</div>`;
  const score=k=>isVotingGame(s.game)?`<div class="player-score"><strong>${players[k].score}</strong><small>PTS</small></div>`:hearts(players[k].lives,s.starting_lives,s.phase==='results'&&previous?.phase!=='results'&&s.life_losses.includes(k));
- const playerCard=(k,withScore=true)=>`<div class="player-card${k===s.host?' is-host':''}${(showSubmitted||showVotes)&&(fresh.has(k)||freshVotes.has(k)||activity.has(k))?' activity-now':''}${showVotes&&freshVotes.has(k)?' voted-now':''}${!players[k].character?' is-choosing':''}">${avatar(players[k].character)}${playerIdentity(k)}${withScore?score(k):''}</div>`;
+ const playerCard=(k,withScore=true)=>`<div class="player-card${k===s.host?' is-host':''}${complete(k)?' is-complete':''}${(showSubmitted||showVotes)&&(fresh.has(k)||freshVotes.has(k)||activity.has(k))?' activity-now':''}${showVotes&&freshVotes.has(k)?' voted-now':''}${!players[k].character?' is-choosing':''}">${avatar(players[k].character)}${playerIdentity(k)}${withScore?score(k):''}</div>`;
  const promptContext=()=>`<div class="prompt-context">${esc(s.prompt)}</div>`;
  const author=(k,penalized=false)=>`<div class="answer-author"><div class="author-name">${avatar(players[k]?.character)}<strong>${name(k)}</strong></div>${penalized?'<span class="penalty-badge">LOSES LIFE</span>':''}</div>`;
  const repeatCard=k=>`<div class="tile answer-card${s.marked.includes(k)?' penalized':''}"><div class="repeat-answer">${esc(s.answers[k])}</div>${author(k,s.marked.includes(k))}${host?btn(s.marked.includes(k)?'Clear penalty':'Mark as repeat',`act('mark',{target:'${k}'})`,'secondary penalty-control'):''}</div>`;
+ const answerVoteCard=(k,i)=>{
+  const own=!tv&&k===s.me,selected=!tv&&s.myvote===k,canVote=!tv&&!own&&!s.myvote;
+  const contents=`<span class="written-entry">${esc(s.answers[k])}</span><span class="entry-label">Entry ${i+1}${selected?'<span class="vote-status">Your vote</span>':own?'<span class="vote-status own">Your entry</span>':''}</span>`;
+  const cls='tile vote-tile answer-vote-card'+(selected?' is-selected':'');
+  return canVote?`<button type="button" class="${cls}" onclick="act('vote',{target:'${k}'})">${contents}</button>`:`<div class="${cls}">${contents}</div>`;
+ };
  const winnerScore=k=>`<div class="winner-score" aria-label="${players[k].score} points, one point gained"><div class="score-digits" aria-hidden="true"><span class="score-before">${Math.max(0,players[k].score-1)}</span><span class="score-after">${players[k].score}</span></div><small>PTS</small><span class="plus-one" aria-hidden="true">+1</span></div>`;
  const winnerCard=k=>`<article class="winner-card"><div class="winner-shot">${answer(s.answers[k],s.game)}</div><div class="winner-caption"><div class="winner-person">${avatar(players[k].character)}<div><div class="winner-name">${name(k)}</div><div class="winner-votes">${s.counts[k]} ${s.counts[k]===1?'vote':'votes'}</div></div></div>${winnerScore(k)}</div></article>`;
  const startingLives=s.starting_lives||3;
@@ -672,21 +686,18 @@ function show(s){
   }
  }
  if(s.phase==='countdown')h+=`<div class="countdown-stage"><h1>Get ready!</h1><div class="countdown-number" role="status" aria-label="${s.countdown} seconds">${s.countdown}</div><p class="muted">Game starts in a moment</p></div>`;
- const stageTrack=()=>`<div class="cinema-progress"><div class="reveal-track" aria-hidden="true"><i style="--remaining:${Math.max(30,s.stage_next_in_ms||0)}ms;--start:${Math.min(1,(s.stage_next_in_ms||0)/(s.stage_duration_ms||1))}"></i></div></div>`;
- const interstitial=(label,extra='',cls='')=>`<div class="cinema-stage ${cls}"><div class="cinema-inner"><h1>${label}</h1>${extra}${stageTrack()}</div></div>`;
- const dots='<div class="suspense-dots" aria-hidden="true"><i></i><i></i><i></i></div>';
+ const interstitial=(label,extra='',cls='')=>`<div class="cinema-stage ${cls}"><div class="cinema-inner"><h1>${label}</h1>${extra}</div></div>`;
  if(s.phase==='host_intro'){
-  if(tv)h+=`<div class="cinema-stage cinema-host"><div id="host-sprite" class="host-sprite" role="img" aria-label="Your game-show host holding a microphone"></div><div class="host-intro-copy"><h1>Good Answer!</h1><div id="host-wave" class="host-wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>${stageTrack()}</div></div>`;
+  if(tv)h+=`<div class="cinema-stage cinema-host"><div id="host-sprite" class="host-sprite" role="img" aria-label="Your game-show host holding a microphone"></div><div class="host-intro-copy"><h1>Good Answer!</h1><div id="host-wave" class="host-wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></div></div>`;
   else h+=interstitial('Good Answer!','<p>Watch the TV for the host introduction.</p>');
  }
  if(s.phase==='vote_intro')h+=promptContext()+interstitial('Time to vote!',tv?'':'<p>Voting opens in a moment.</p>');
- if(s.phase==='vote_suspense')h+=promptContext()+interstitial('Tallying the votes...',dots,'cinema-hold');
  if(s.phase==='votes_in')h+=interstitial(s.closed_early?'Voting closed!':'All votes are in!');
  if(s.phase==='revealing_answers')h+=interstitial('Revealing answers...');
  if(s.phase==='answer_reveal'){
   const k=s.order[s.index],v=s.revealed_vote_count||0;
   const animate=previous?.phase!=='answer_reveal'||previous?.prompt_id!==s.prompt_id||previous?.order?.[previous.index]!==k;
-  h+=`${promptContext()}<div class="reveal-counter"><span>Answer ${s.index+1} of ${s.order.length}</span></div><div class="reveal-track" aria-hidden="true"><i style="--remaining:${Math.max(30,s.reveal_next_in_ms||0)}ms;--start:${Math.min(1,(s.reveal_next_in_ms||0)/(s.reveal_interval_ms||5000))}"></i></div><article class="cinematic-answer${animate?' arriving':''}" aria-live="polite">${answer(s.answers[k],s.game)}<div class="answer-reveal-footer">${nameAvatar(players[k])}<span class="answer-votes"><strong>${v}</strong><small>${v===1?'vote':'votes'}</small></span></div></article>`;
+  h+=`${promptContext()}<div class="reveal-counter"><span>Answer ${s.index+1} of ${s.order.length}</span></div><article class="cinematic-answer${animate?' arriving':''}" aria-live="polite">${answer(s.answers[k],s.game)}<div class="answer-reveal-footer">${nameAvatar(players[k])}<span class="answer-votes"><strong>${v}</strong><small>${v===1?'vote':'votes'}</small></span></div></article>`;
  }
  if(s.phase==='submit'){
   const total=Object.keys(players).length,submitted=s.submitted.length;
@@ -707,7 +718,7 @@ function show(s){
  if(s.phase==='judge'){
   h+=`<h2>${isVotingGame(s.game)?'Vote for your favorite':'Check for repeats'}</h2>${promptContext()}`;
   if(isVotingGame(s.game)){
-   h+=`<div class="vote-progress"><strong>${s.voted.length} / ${s.voter_total??Object.keys(players).length}</strong> votes in</div><div class="grid">${s.order.map((k,i)=>`<div class="tile vote-tile">${answer(s.answers[k],s.game)}<p class="entry-label">Entry ${i+1}</p>${!tv&&k!==s.me&&!s.myvote?btn('Vote',`act('vote',{target:'${k}'})`):s.myvote===k?'Your vote':k===s.me?'Your entry':''}</div>`).join('')}</div>`;
+   h+=`<div class="vote-progress"><strong>${s.voted.length} / ${s.voter_total??Object.keys(players).length}</strong> votes in</div><div class="grid">${s.order.map((k,i)=>s.game==='answer'?answerVoteCard(k,i):`<div class="tile vote-tile">${answer(s.answers[k],s.game)}<p class="entry-label">Entry ${i+1}</p>${!tv&&k!==s.me&&!s.myvote?btn('Vote',`act('vote',{target:'${k}'})`):s.myvote===k?'Your vote':k===s.me?'Your entry':''}</div>`).join('')}</div>`;
    h+=hostActions(btn('Close voting early',"act('finish')",'secondary'));
   }else{
    h+=`<div class="grid">${s.order.map(repeatCard).join('')}</div>`;
@@ -725,7 +736,7 @@ function show(s){
    if(s.phase==='end')h+=`<div class="final-winners">${s.winners.length?s.winners.map(k=>`<div class="final-winner">${avatar(players[k]?.character)}<strong>${name(k)}</strong></div>`).join(''):'No winner'}</div>`;
    else if(s.game==='repeat'){h+=promptContext();if(s.tie)h+='<p>Everyone remaining would have been eliminated, so no lives were lost.</p>';h+=`<div class="recap-list">${Object.keys(players).map(k=>`<div class="recap-card"><div class="recap-person">${avatar(players[k].character)}<div><strong>${name(k)}</strong><small>${esc(s.answers[k]||'No answer')}</small></div></div><span class="recap-state${s.life_losses.includes(k)?' loss':''}">${players[k].lives===0?'Eliminated':s.life_losses.includes(k)?'-1 life':'Safe'}</span></div>`).join('')}</div>`}
   }
-  if(s.phase==='results'){const finalRound=isVotingGame(s.game)?s.round>=10:s.winners.length<=1;h+=`<div class="next-timer">${finalRound?'Final results':'Next round'} in a moment<div class="reveal-track"><i style="--remaining:${Math.max(30,s.results_next_in_ms||0)}ms"></i></div></div>`;}
+  if(s.phase==='results'){const finalRound=isVotingGame(s.game)?s.round>=10:s.winners.length<=1;h+=`<div class="next-timer">${finalRound?'Final results':'Next round'} in a moment${s.game==='answer'?'':`<div class="reveal-track"><i style="--remaining:${Math.max(30,s.results_next_in_ms||0)}ms"></i></div>`}</div>`;}
   else h+=btn('Return home','leaveRoom()');
  }
  let roster=`<section class="players-panel"><div class="players-heading">${s.phase==='lobby'?`Players · ${readyCount} / ${Object.keys(players).length} ready`:'Players'}</div><div class="player-grid${s.game==='repeat'?' repeat-grid':''}${Object.keys(players).length>7?' large-roster':''}">${Object.keys(players).map(k=>playerCard(k,s.phase!=='lobby')).join('')}</div></section>`;

@@ -9,7 +9,7 @@ MUSIC_PARTS=sorted(Path('audio').glob('loop.part*'))
 MUSIC_BYTES=b''.join(p.read_bytes() for p in MUSIC_PARTS)
 HOST_TIMEOUT = 15  # seconds without a player heartbeat
 PHOTO_REVEAL_SECONDS = 5
-ANSWER_REVEAL_SECONDS = 5
+ANSWER_REVEAL_SECONDS = 4
 VOTING_GAMES = frozenset(("picture","answer"))
 PHOTO_PREPARE_SECONDS = 1.5
 DEFAULT_LIVES = 3
@@ -26,10 +26,10 @@ AUDIO_LEAD_SECONDS = .65
 TIMED_ANSWER_STAGES = {
  'host_intro': AUDIO_LEAD_SECONDS + CUE_SECONDS['woosh-big'] + CUE_SECONDS['good-answer-host'] + 2,
  'vote_intro': AUDIO_LEAD_SECONDS + CUE_SECONDS['time-to-vote'] + 1,
- 'vote_suspense': AUDIO_LEAD_SECONDS + CUE_SECONDS['woosh-big'] + 4,
  'votes_in': AUDIO_LEAD_SECONDS + CUE_SECONDS['votes-are-in'],
  'revealing_answers': 2,
 }
+WINNER_CUES = tuple(f'good-round-{n}' for n in range(1,6))
 HOST_ART = Path('art/answer-host.webp').read_bytes()
 AUDIO_CUES = {f'/audio/cues/{name}.mp3':Path(f'audio/cues/{name}.mp3').read_bytes() for name in CUE_SECONDS}
 CHARACTERS = ("truck","burger","dumbbell","slot","bookworm","buck","trout","bette","mole")
@@ -48,7 +48,7 @@ def reveal_seconds(r):
 def norm(s): return re.sub(r'[^\w]','',unicodedata.normalize('NFKD',s).casefold())
 def prompt(r):
  if not r['deck']: r['deck']=random.sample(BANK[r['game']],len(BANK[r['game']]))
- r['prompt_id']=secrets.token_hex(8); r['prompt']=r['deck'].pop(); r['winners']=[]; r.pop('counts',None); r['answers']={}; r['votes']={}; r['order']=[]; r['index']=0; r['marked']=[]; r['manual_marks']={}; r['life_losses']=[]; r['tie']=False; r['phase']='submit'; r.pop('reveal_started',None); r.pop('stage_started',None);r.pop('closed_early',None)
+ r['prompt_id']=secrets.token_hex(8); r['prompt']=r['deck'].pop(); r['winners']=[]; r.pop('counts',None); r['answers']={}; r['votes']={}; r['order']=[]; r['index']=0; r['marked']=[]; r['manual_marks']={}; r['life_losses']=[]; r['tie']=False; r['phase']='submit'; r.pop('reveal_started',None); r.pop('stage_started',None);r.pop('closed_early',None);r.pop('winner_cue',None)
 def answer_stage(r,phase):
  r['phase']=phase;r['stage_started']=time.monotonic()
 def reveal(r):
@@ -83,6 +83,9 @@ def next_round(r):
  done=len(r['players'])<2 or (r['round']>=10 if r['game'] in VOTING_GAMES else sum(v['lives']>0 for v in r['players'].values())<=1)
  if done:end_game(r)
  else:r['round']+=1;prompt(r)
+def results_duration(r):
+ cue=r.get('winner_cue')
+ return AUDIO_LEAD_SECONDS + CUE_SECONDS[cue] + 2 if r['game']=='answer' and cue else RESULTS_SECONDS
 def tick(r):
  now=time.monotonic()
  if r['phase']=='countdown' and now>=r['countdown_started']+COUNTDOWN_SECONDS:
@@ -92,13 +95,12 @@ def tick(r):
   phase=r['phase']
   if phase=='host_intro':prompt(r)
   elif phase=='vote_intro':r['phase']='judge'
-  elif phase=='vote_suspense':answer_stage(r,'votes_in')
   elif phase=='votes_in':answer_stage(r,'revealing_answers')
   elif phase=='revealing_answers':
    if r['order']:
     r['phase']='answer_reveal';r['reveal_started']=now;r['index']=0
    else:finish(r)
- elif r['phase']=='results' and now>=r['results_started']+RESULTS_SECONDS:next_round(r)
+ elif r['phase']=='results' and now>=r['results_started']+results_duration(r):next_round(r)
  tick_reveal(r)
  maybe_finish_voting(r)
 def kick(r,target):
@@ -144,7 +146,7 @@ def count_votes(r):
 def close_voting(r,early=False):
  if r['game']=='answer':
   r['closed_early']=early
-  answer_stage(r,'vote_suspense')
+  answer_stage(r,'votes_in')
  else:finish(r)
 def finish(r):
  if r['game'] in VOTING_GAMES:
@@ -153,6 +155,7 @@ def finish(r):
   r['winners']=[p for p,v in counts.items() if top_votes>0 and v==top_votes]
   for p in r['winners']: r['players'][p]['score']+=1
   r['counts']=counts
+  if r['game']=='answer' and r['winners']:r['winner_cue']=secrets.choice(WINNER_CUES)
  else:
   alive=[p for p,v in r['players'].items() if v['lives']>0]; marked=set(r['marked']); eliminated=[p for p in alive if p in marked and r['players'][p]['lives']==1]
   r['tie']=len(eliminated)==len(alive)
@@ -187,7 +190,10 @@ def view(r,p):
   elapsed=max(0,time.monotonic()-r['stage_started']);duration=TIMED_ANSWER_STAGES[r['phase']]
   d['stage_elapsed_ms']=round(elapsed*1000);d['stage_duration_ms']=round(duration*1000)
   d['stage_next_in_ms']=max(0,round((duration-elapsed)*1000));d['cue_seconds']=CUE_SECONDS;d['audio_lead_ms']=round(AUDIO_LEAD_SECONDS*1000)
- if r['phase']=='results':d['results_next_in_ms']=max(0,round((RESULTS_SECONDS-time.monotonic()+r['results_started'])*1000))
+ if r['phase']=='results':
+  elapsed=max(0,time.monotonic()-r['results_started']);duration=results_duration(r)
+  d['results_elapsed_ms']=round(elapsed*1000);d['results_duration_ms']=round(duration*1000);d['results_next_in_ms']=max(0,round((duration-elapsed)*1000))
+  if r.get('winner_cue'):d['cue_seconds']=CUE_SECONDS;d['audio_lead_ms']=round(AUDIO_LEAD_SECONDS*1000)
  if r['game'] in VOTING_GAMES and r['phase']=='judge':d['voter_total']=len(eligible_voters(r))
  if r['phase'] in ('reveal','answer_reveal'):
   visible=r['order'][r['index']:r['index']+1] if r['index']>=0 else []
@@ -292,6 +298,7 @@ class Handler(SimpleHTTPRequestHandler):
        assert current is None or current==choice,'Your character is already locked in'
        assert not any(k!=p and v['character']==choice for k,v in r['players'].items()),'That character has just been taken. Choose another.'
        r['players'][p]['character']=choice
+       if current is None:event(r,'character_join',player=p)
       elif action=='set_lives':
        assert host and phase=='lobby' and r['game']=='repeat','Only the host may change lives before starting'
        lives=a.get('lives');assert type(lives) is int and MIN_LIVES<=lives<=MAX_LIVES,'Starting lives must be between 1 and 10'
