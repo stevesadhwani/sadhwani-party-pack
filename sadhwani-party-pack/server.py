@@ -3,6 +3,7 @@ import json, secrets, threading, random, os, re, unicodedata, time, base64, math
 from pathlib import Path
 os.chdir(Path(__file__).parent/'public')
 from generate_prompts import bank as BANK
+import blackjack as BJ
 rooms={}; lock=threading.RLock()
 # The audio is stored in compact chunks so it can be deployed with the game.
 MUSIC_PARTS=sorted(Path('audio').glob('loop.part*'))
@@ -12,6 +13,8 @@ ANSWER_REVEAL_SECONDS = 4
 PHOTO_REVEAL_SECONDS = ANSWER_REVEAL_SECONDS
 REVEAL_REACTION_DELAY_SECONDS = 1
 VOTING_GAMES = frozenset(("picture","answer"))
+ROUND_GAMES = VOTING_GAMES | {"blackjack"}
+GAMES = frozenset(BANK) | {"blackjack"}
 DEFAULT_ROUNDS = 5
 MIN_ROUNDS = 1
 MAX_ROUNDS = 20
@@ -81,6 +84,7 @@ def begin_game(r):
  # Keep room code, seats, secrets, characters, settings, prompt deck and cue cursors.
  # Event IDs stay monotonic for existing polling clients.
  if rematch:r['events']=[]
+ if r['game']=='blackjack':BJ.initialize(r)
  r['phase']='countdown';r['countdown_started']=time.monotonic()
 def answer_stage(r,phase):
  r['phase']=phase;r['stage_started']=time.monotonic()
@@ -126,7 +130,10 @@ def tick(r):
  now=time.monotonic()
  if r['phase']=='countdown' and now>=r['countdown_started']+COUNTDOWN_SECONDS:
   if r['game'] in VOTING_GAMES:answer_stage(r,'host_intro')
+  elif r['game']=='blackjack':BJ.start_hand(r);event(r,'kickoff')
   else:prompt(r);event(r,'kickoff')
+ elif r['game']=='blackjack' and r['phase'].startswith('bj_'):
+  BJ.tick(r)
  elif r['phase'] in TIMED_ANSWER_STAGES and now>=r['stage_started']+stage_duration(r):
   phase=r['phase']
   if phase=='host_intro':prompt(r)
@@ -142,6 +149,9 @@ def tick(r):
 def kick(r,target):
  r['kicked_keys'].add(r['players'][target]['secret'])
  del r['players'][target]
+ if r['game']=='blackjack':
+  BJ.kick(r,target)
+  return
  r['answers'].pop(target,None)
  r['votes']={k:v for k,v in r['votes'].items() if k!=target and v!=target}
  r.get('manual_marks',{}).pop(target,None)
@@ -220,7 +230,8 @@ def elect_host(r):
  r['host'] = next((k for k,v in r['players'].items() if online(v, now)), None)
 
 def view(r,p):
- d={k:v for k,v in r.items() if k not in ('deck','screen','answers','votes','players','reveal_started','countdown_started','results_started','stage_started','champion_started','cue_cursors','kicked_keys','manual_marks')}; d['players']={k:{**{x:y for x,y in v.items() if x!='secret'},'online':online(v)} for k,v in r['players'].items()}; d['me']=p; d['submitted']=list(r['answers']); d['voted']=list(r['votes']); d['mine']=None if r['game']=='picture' else r['answers'].get(p); d['myvote']=r['votes'].get(p)
+ d={k:v for k,v in r.items() if k not in ('deck','screen','answers','votes','players','reveal_started','countdown_started','results_started','stage_started','champion_started','cue_cursors','kicked_keys','manual_marks','blackjack')}; d['players']={k:{**{x:y for x,y in v.items() if x!='secret'},'online':online(v)} for k,v in r['players'].items()}; d['me']=p; d['submitted']=list(r['answers']); d['voted']=list(r['votes']); d['mine']=None if r['game']=='picture' else r['answers'].get(p); d['myvote']=r['votes'].get(p)
+ if r['game']=='blackjack':d['blackjack']=BJ.snapshot(r,p)
  if r['phase']=='countdown':
   remaining=max(0,COUNTDOWN_SECONDS-(time.monotonic()-r['countdown_started']))
   d['countdown']=max(1,math.ceil(remaining))
@@ -326,8 +337,8 @@ class Handler(SimpleHTTPRequestHandler):
    n=int(self.headers.get('Content-Length',0)); assert n<9_000_000,'Upload too large'; a=json.loads(self.rfile.read(n)); action=self.path.split('/')[-1]
    with lock:
     if action=='create':
-     game=a['game']; assert game in BANK; code=room_code()
-     r=rooms[code]={'code':code,'game':game,'screen':token(),'players':{},'host':None,'phase':'lobby','round':1,'total_rounds':DEFAULT_ROUNDS,'starting_lives':DEFAULT_LIVES,'deck':random.sample(BANK[game],len(BANK[game])),'answers':{},'votes':{},'order':[],'index':0,'marked':[],'prompt':'','winners':[],'events':[],'event_seq':0,'kicked_keys':set(),'life_losses':[],'manual_marks':{}}; out={'code':code,'key':r['screen']}
+     game=a['game']; assert game in GAMES,'Unknown game'; code=room_code()
+     r=rooms[code]={'code':code,'game':game,'screen':token(),'players':{},'host':None,'phase':'lobby','round':1,'total_rounds':BJ.DEFAULT_HANDS if game=='blackjack' else DEFAULT_ROUNDS,'starting_lives':DEFAULT_LIVES,'deck':random.sample(BANK[game],len(BANK[game])) if game in BANK else [],'answers':{},'votes':{},'order':[],'index':0,'marked':[],'prompt':'','winners':[],'events':[],'event_seq':0,'kicked_keys':set(),'life_losses':[],'manual_marks':{}}; out={'code':code,'key':r['screen']}
     else:
      r=rooms.get(a.get('code','').upper()); assert r,'Room not found'; key=a.get('key'); screen=key==r['screen']; p=next((k for k,v in r['players'].items() if v['secret']==key),None)
      if action=='join':
@@ -351,7 +362,7 @@ class Handler(SimpleHTTPRequestHandler):
        r['players'][p]['character']=choice
        if current is None:event(r,'character_join',player=p)
       elif action=='set_rounds':
-       assert host and phase=='lobby' and r['game'] in VOTING_GAMES,'Only the host may change rounds before starting a voting game'
+       assert host and phase=='lobby' and r['game'] in ROUND_GAMES,'Only the host may change rounds before starting a round-based game'
        rounds=a.get('rounds');assert type(rounds) is int and MIN_ROUNDS<=rounds<=MAX_ROUNDS,f'Rounds must be between {MIN_ROUNDS} and {MAX_ROUNDS}'
        r['total_rounds']=rounds
       elif action=='set_lives':
@@ -360,9 +371,18 @@ class Handler(SimpleHTTPRequestHandler):
        r['starting_lives']=lives
        for player in r['players'].values():player['lives']=lives
       elif action=='start':
-       assert host and phase=='lobby' and len(r['players'])>=2,'At least two players are needed to start'; assert all(v['character'] is not None for v in r['players'].values()),'Everyone must choose a character before starting'; begin_game(r)
+       assert host and phase=='lobby' and len(r['players'])>=(1 if r['game']=='blackjack' else 2),'At least one player is needed to start' if r['game']=='blackjack' else 'At least two players are needed to start'; assert all(v['character'] is not None for v in r['players'].values()),'Everyone must choose a character before starting'; begin_game(r)
       elif action=='rematch':
-       assert host and phase=='end','Only the host can start a rematch after the game ends'; assert len(r['players'])>=2,'At least two players are needed to play again'; assert all(v['character'] is not None for v in r['players'].values()),'Everyone must choose a character before starting'; begin_game(r)
+       assert host and phase=='end','Only the host can start a rematch after the game ends'; assert len(r['players'])>=(1 if r['game']=='blackjack' else 2),'At least one player is needed to play again' if r['game']=='blackjack' else 'At least two players are needed to play again'; assert all(v['character'] is not None for v in r['players'].values()),'Everyone must choose a character before starting'; begin_game(r)
+      elif action=='bj_bet':
+       assert r['game']=='blackjack' and not screen,'Players place their own bets'
+       BJ.lock_bet(r,p,a.get('amount'),a.get('hand_id'));event(r,'bj_bet',player=p)
+      elif action=='bj_deal':
+       assert r['game']=='blackjack' and host,'Only the host may deal early'
+       BJ.force_deal(r,a.get('hand_id'))
+      elif action=='bj_move':
+       assert r['game']=='blackjack' and not screen,'Players control their own hands'
+       BJ.action(r,p,a.get('move'),a.get('hand_id'),a.get('version'));event(r,'bj_move',player=p)
       elif action=='kick':
        target=a.get('target');assert host and target in r['players'] and target!=p,'Only the host can remove another player.'
        kick(r,target)

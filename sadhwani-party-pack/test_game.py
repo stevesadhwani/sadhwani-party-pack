@@ -450,10 +450,132 @@ class GameTests(unittest.TestCase):
         self.assertEqual([s['players'][k]['lives'] for k in ids], [2, 2, 3])
         self.assertEqual([s['players'][k]['score'] for k in ids], [0, 0, 0])
 
+    def bj_forward(self,tv,seconds):
+        with server.lock:
+            server.rooms[tv['code']]['blackjack']['stage_started']=time.monotonic()-seconds
+        return self.request('state',tv)
+
+    def bj_shoe(self,tv,cards):
+        with server.lock:
+            server.rooms[tv['code']]['blackjack']['shoe']=list(reversed(cards))
+
+    def test_blackjack_private_seats_split_double_dealer_and_payouts(self):
+        tv,players=self.room('blackjack',3)
+        self.assertEqual(self.request('state',tv)['total_rounds'],10)
+        self.request('set_rounds',players[1],rounds=1,error='Only the host')
+        self.request('set_rounds',players[0],rounds=1)
+        s=self.start(tv,players);self.assertEqual(s['phase'],'bj_bet')
+        ids=self.player_ids(players);b=s['blackjack'];hid=b['hand_id']
+        self.assertEqual(set(b['seats']),set(ids))
+        self.assertNotIn('shoe',b)
+        self.assertEqual(set(self.request('state',players[1])['blackjack']['seats']),{ids[1]})
+        self.bj_shoe(tv,['8S','AS','9D','6C','8H','KS','7D','10C','3D','2C','KC','QH','5C'])
+        self.request('bj_bet',tv,amount=50,hand_id=hid,error='Players place')
+        for invalid in (-10,11,1001,True,5,'50'):
+            self.request('bj_bet',players[0],amount=invalid,hand_id=hid,error='valid chip')
+        self.request('bj_bet',players[0],amount=50,hand_id='old',error='ended')
+        self.request('bj_bet',players[0],amount=50,hand_id=hid)
+        self.request('bj_bet',players[0],amount=50,hand_id=hid,error='already locked')
+        self.request('bj_bet',players[1],amount=50,hand_id=hid)
+        self.request('bj_bet',players[2],amount=50,hand_id=hid)
+        s=self.request('state',tv);b=s['blackjack'];self.assertEqual(s['phase'],'bj_deal')
+        self.assertEqual(b['dealer'],['6C',None])
+        self.assertEqual(b['seats'][ids[0]]['hands'][0]['cards'],['8S','8H'])
+        self.assertEqual(b['seats'][ids[1]]['hands'][0]['status'],'blackjack')
+        self.assertEqual(b['seats'][ids[0]]['chips'],950)
+        s=self.bj_forward(tv,server.BJ.DEAL_SECONDS+.1);b=s['blackjack'];self.assertEqual(s['phase'],'bj_play')
+        self.assertEqual(b['turn'],ids[0])
+        self.request('bj_move',players[1],move='hit',hand_id=hid,version=b['version'],error='not available')
+        self.request('bj_move',tv,move='stand',hand_id=hid,version=b['version'],error='Players control')
+        a=self.request('state',players[0])['blackjack'];self.assertEqual(set(a['moves']),{'hit','stand','double','split'})
+        version=a['version']
+        s=self.request('bj_move',players[0],move='split',hand_id=hid,version=version)
+        a=s['blackjack'];seat=a['seats'][ids[0]]
+        self.assertEqual([h['cards'] for h in seat['hands']],[['8S','3D'],['8H','2C']])
+        self.assertEqual(seat['chips'],900)
+        self.request('bj_move',players[0],move='hit',hand_id=hid,version=version,error='table has changed')
+        self.assertNotIn('split',a['moves'])
+        self.request('leave',players[0]);a=self.request('state',players[0])['blackjack']
+        self.assertEqual(a['turn'],ids[0])
+        s=self.request('bj_move',players[0],move='double',hand_id=hid,version=a['version'])
+        a=s['blackjack'];seat=a['seats'][ids[0]]
+        self.assertEqual(seat['hands'][0]['total'],21);self.assertEqual(seat['hands'][0]['bet'],100)
+        self.assertEqual(a['turn_hand'],1);self.assertEqual(seat['chips'],850)
+        s=self.request('bj_move',players[0],move='hit',hand_id=hid,version=a['version'])
+        a=s['blackjack'];self.assertEqual(a['seats'][ids[0]]['hands'][1]['total'],20)
+        s=self.request('bj_move',players[0],move='stand',hand_id=hid,version=a['version'])
+        self.assertEqual(s['blackjack']['turn'],ids[2])
+        s=self.request('state',players[2]);self.assertEqual(set(s['blackjack']['seats']),{ids[2]})
+        self.request('bj_move',players[2],move='stand',hand_id=hid,version=s['blackjack']['version'])
+        s=self.request('state',tv);self.assertEqual(s['phase'],'bj_dealer');self.assertEqual(s['blackjack']['dealer'],['6C','10C'])
+        s=self.bj_forward(tv,server.BJ.DEALER_SECONDS+.1)
+        self.assertEqual(s['blackjack']['dealer'],['6C','10C','5C'])
+        s=self.bj_forward(tv,server.BJ.DEALER_SECONDS+.1);self.assertEqual(s['phase'],'bj_results')
+        seats=s['blackjack']['seats']
+        self.assertEqual([seats[k]['chips'] for k in ids],[950,1075,950])
+        self.assertEqual([h['outcome'] for h in seats[ids[0]]['hands']],['Push','Loss'])
+        self.assertEqual(seats[ids[1]]['hands'][0]['outcome'],'Blackjack')
+        self.assertEqual(self.request('state',tv)['blackjack']['seats'][ids[1]]['chips'],1075,'Payout must occur only once')
+        s=self.bj_forward(tv,server.BJ.RESULT_SECONDS+.1);self.assertEqual(s['phase'],'end');self.assertEqual(s['winners'],[ids[1]])
+        # A brief disconnect caused host handoff but did not remove the seat.
+        host=s['host'];self.request('rematch',players[ids.index(host)])
+        self.fast_forward(tv,'countdown_started',server.COUNTDOWN_SECONDS+.1)
+        s=self.request('state',tv);self.assertEqual(s['phase'],'bj_bet')
+        self.assertEqual([s['blackjack']['seats'][k]['chips'] for k in ids],[1000]*3)
+        self.assertNotEqual(s['blackjack']['hand_id'],hid)
+
+    def test_blackjack_nine_seats_early_deal_kick_and_dealer_natural(self):
+        tv,players=self.room('blackjack',9)
+        self.request('join',code=tv['code'],name='Tenth',error='Room is full')
+        self.request('set_rounds',players[0],rounds=2)
+        s=self.start(tv,players);ids=self.player_ids(players);hid=s['blackjack']['hand_id']
+        self.request('bj_deal',players[0],hand_id=hid,error='At least one')
+        self.bj_shoe(tv,['AS','10D','AH','KS','9D','KC'])
+        self.request('bj_bet',players[0],amount=50,hand_id=hid)
+        self.request('bj_bet',players[1],amount=50,hand_id=hid)
+        self.request('bj_deal',players[1],hand_id=hid,error='Only the host')
+        self.request('bj_deal',players[0],hand_id=hid)
+        s=self.request('state',tv);self.assertEqual(s['phase'],'bj_deal')
+        self.assertEqual(len(s['blackjack']['seats']),9)
+        self.assertTrue(all(s['blackjack']['seats'][k]['status']=='sitting' for k in ids[2:]))
+        s=self.bj_forward(tv,server.BJ.DEAL_SECONDS+.1);self.assertEqual(s['phase'],'bj_dealer')
+        self.assertEqual(s['blackjack']['dealer'],['AH','KC'])
+        s=self.bj_forward(tv,server.BJ.DEALER_SECONDS+.1);self.assertEqual(s['phase'],'bj_results')
+        self.assertEqual(s['blackjack']['seats'][ids[0]]['chips'],1000)
+        self.assertEqual(s['blackjack']['seats'][ids[1]]['chips'],950)
+        self.assertEqual(s['blackjack']['seats'][ids[0]]['hands'][0]['outcome'],'Push')
+        s=self.bj_forward(tv,server.BJ.RESULT_SECONDS+.1);self.assertEqual(s['phase'],'bj_bet');self.assertEqual(s['round'],2)
+        self.assertNotEqual(s['blackjack']['hand_id'],hid)
+        self.request('kick',players[0],target=ids[8])
+        self.assertNotIn(ids[8],self.request('state',tv)['blackjack']['seats'])
+        self.request('state',players[8],error='removed')
+        hid=s['blackjack']['hand_id']
+        for pl in players[:8]:self.request('bj_bet',pl,amount=0,hand_id=hid)
+        self.assertEqual(self.request('state',tv)['phase'],'bj_results')
+        self.assertEqual(self.bj_forward(tv,server.BJ.RESULT_SECONDS+.1)['phase'],'end')
+
+    def test_blackjack_solo_split_aces_soft_17(self):
+        tv,players=self.room('blackjack',1)
+        s=self.start(tv,players);self.assertEqual(s['phase'],'bj_bet')
+        hid=s['blackjack']['hand_id'];pid=self.player_ids(players)[0]
+        self.bj_shoe(tv,['AS','AH','AD','6D','KS','9C'])
+        self.request('bj_bet',players[0],amount=50,hand_id=hid)
+        s=self.bj_forward(tv,server.BJ.DEAL_SECONDS+.1)
+        self.assertEqual(s['phase'],'bj_play')
+        s=self.request('bj_move',players[0],move='split',hand_id=hid,version=s['blackjack']['version'])
+        self.assertEqual(s['phase'],'bj_dealer')
+        s=self.bj_forward(tv,server.BJ.DEALER_SECONDS+.1)
+        self.assertEqual(s['phase'],'bj_results')
+        self.assertEqual(s['blackjack']['dealer'],['AH','6D'])
+        self.assertEqual([h['outcome'] for h in s['blackjack']['seats'][pid]['hands']],['Win','Win'])
+        self.assertEqual(s['blackjack']['seats'][pid]['chips'],1100,'Split 21 is a normal win, not a natural')
+        self.assertEqual(server.BJ.hand_value(['AS','AH','9C']),(21,True))
+        self.assertEqual(server.BJ.hand_value(['AS','AH','KC']),(12,False))
+
     def test_assets_and_prompts(self):
         for game in ('picture', 'answer', 'repeat'):
             self.assertGreaterEqual(len(set(server.BANK[game])), 2000)
-        for path in ['/art/answer.webp','/art/answer-host.webp','/art/picture-host.webp','/art/party-night.webp'] + list(server.CHARACTER_ART):
+        for path in ['/art/answer.webp','/art/answer-host.webp','/art/picture-host.webp','/art/party-night.webp','/art/blackjack.webp','/art/blackjack-mobile.webp'] + list(server.CHARACTER_ART):
             with urlopen(self.base + path, timeout=3) as r:
                 self.assertEqual(r.headers['Content-Type'], 'image/webp')
                 self.assertGreater(len(r.read()), 1000)

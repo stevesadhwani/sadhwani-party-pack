@@ -454,8 +454,92 @@ body[data-home-page] .brand{max-width:none}
 }
 @media(prefers-reduced-motion:reduce){.landing-action,.home-host .game-card{transition:none}}
 
+/* Bette's Blackjack: a responsive shared table and private phone controller. */
+.game-card[data-game="blackjack"] .bj-menu-title{position:absolute;top:48%;left:0;right:0;padding:12px 8px;text-align:center;font-weight:950;font-size:clamp(19px,3vw,37px);font-family:Georgia,serif;text-shadow:0 3px 12px #000;background:linear-gradient(transparent,#071c17b0,transparent);color:#ffde91;letter-spacing:-.02em}
+body[data-game="blackjack"]{background:radial-gradient(ellipse at 50% 0,#1d4b43,#091b20 80%)}
+body[data-game="blackjack"] header{background:#102221ee;border-bottom-color:#dbb6754d}
+body[data-game="blackjack"] .brand{color:#e4ca92}
+body[data-game="blackjack"] .code{color:#ffe2a2}
+body[data-game="blackjack"] main{max-width:580px}
+body[data-game="blackjack"].tv-mode main{max-width:none;width:100%;padding:0 12px 8px}
+.bj-tv-scene{position:relative;isolation:isolate;width:100%;min-height:calc(100svh - 78px);padding:max(200px,30.8vw) clamp(8px,1.25vw,24px) 12px;background:#073728 url('/art/blackjack.webp') no-repeat center top;background-size:100% auto;border:1px solid #ab92534d;border-radius:13px;display:flex;flex-direction:column;justify-content:flex-start;gap:8px;overflow:hidden}
+.bj-overlay{position:absolute;top:clamp(10px,2vw,30px);left:clamp(10px,2vw,30px);padding:12px 17px;background:#091e1bdc;border:1px solid #d8b97990;border-radius:12px;box-shadow:0 8px 32px #0005;max-width:min(36%,360px);text-align:left}
+.bj-overlay h1{font-family:Georgia,serif;color:#ffde99;font-size:clamp(22px,2.4vw,42px);line-height:1.02;margin:0}
+.bj-overlay p{font-size:clamp(12px,1.2vw,19px);margin:5px 0 0;color:#ddedd9}
+.bj-overlay .bj-join-code{font-size:clamp(25px,4vw,60px);letter-spacing:.13em;font-weight:950;color:#ffdf8d;line-height:1.08}
+.bj-status-panel{position:absolute;right:clamp(10px,2vw,30px);top:clamp(10px,2vw,30px);background:#091e1bdc;border:1px solid #d8b97990;border-radius:12px;padding:10px 16px;max-width:32%;text-align:right}
+.bj-status-panel strong{display:block;color:#ffe5a9;font-size:clamp(17px,1.8vw,30px);line-height:1.12}
+.bj-status-panel small{display:block;margin-top:4px;font-size:clamp(11px,1vw,16px);color:#d1e8d9}
+.bj-dealer-area{display:flex;align-items:center;justify-content:center;gap:12px;padding:5px;margin:0 auto;min-width:0}
+.bj-dealer-area .bj-dealer-meta{display:grid;gap:3px;text-align:right;font-size:clamp(11px,1.1vw,17px);color:#f4e1ac}
+.bj-dealer-meta strong{font-size:clamp(16px,1.8vw,29px);font-variant-numeric:tabular-nums}
+.bj-seats{display:grid;grid-template-columns:repeat(var(--seat-count),minmax(0,1fr));gap:clamp(5px,.65vw,12px);width:100%;max-width:min(100%,calc(var(--seat-count)*275px));align-self:center;align-items:stretch;margin:auto 0 0}
+.bj-seat{min-width:0;position:relative;border:1px solid #b4a66a66;border-radius:13px;background:linear-gradient(150deg,#113e32ee,#082d24f5);box-shadow:0 7px 16px #00180c44;padding:clamp(5px,.65vw,12px);display:flex;flex-direction:column;gap:5px;align-items:center;text-align:center;overflow:hidden}
+.bj-seat.active{border:2px solid #ffe188;box-shadow:0 0 0 3px #ffd56850,0 0 22px #ffd5683b;background:linear-gradient(135deg,#2d5035,#133b2f)}
+.bj-seat.champion{border:2px solid #f8d477;background:linear-gradient(135deg,#514b29,#16392a);box-shadow:0 0 16px #eaca646b}
+.bj-seat.empty{background:#0d3c302a;border:1px dashed #d1c08d50;justify-content:center;color:#bccebe;font-weight:650;min-height:80px}
+.bj-seat-identity{display:flex;align-items:center;justify-content:center;gap:5px;width:100%;min-width:0}
+.bj-seat-identity .avatar-frame{flex:none;width:clamp(23px,2.8vw,47px);height:clamp(23px,2.8vw,47px)}
+.bj-seat-identity strong{font-size:clamp(11px,1.05vw,19px);line-height:1.1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bj-seat-bank{display:flex;align-items:center;justify-content:center;gap:4px;font-size:clamp(11px,1vw,17px);color:#ffe6a3;font-weight:800;white-space:nowrap}
+.bj-chip{width:19px;height:19px;flex:none;border-radius:50%;border:3px dashed #ffe199;background:radial-gradient(circle,#d9823e,#9d5125);box-shadow:0 2px 5px #0007;display:inline-block;vertical-align:middle}
+.bj-seat-wager .bj-chip{width:14px;height:14px;border-width:2px;margin-right:3px}.bj-seat-wager{font-size:clamp(10px,.9vw,15px);color:#eff7d5;font-weight:700;white-space:nowrap}
+.bj-seat-state{font-size:clamp(10px,.9vw,15px);color:#b6d2c1;line-height:1.1;min-height:1.1em}
+.bj-seat-state.ready{color:#baff9a}.bj-seat-state.active{color:#ffdf8d;font-weight:900}
+.bj-hand{width:100%;min-width:0;display:grid;gap:4px;justify-items:center;border:1px solid transparent;border-radius:9px;padding:3px}
+.bj-hand.current{border-color:#f6d780;background:#dac16a19}
+.bj-cards{display:flex;justify-content:center;align-items:center;flex-wrap:wrap;gap:3px;max-width:100%;min-width:0}
+.bj-card{display:grid;grid-template-columns:1fr;align-content:space-between;justify-items:center;position:relative;width:clamp(28px,2.8vw,50px);aspect-ratio:2.5/3.5;border:1px solid #e3dbc5;border-radius:5px;background:linear-gradient(145deg,#fffef9,#f1e9d9);color:#17212c;box-shadow:0 2px 5px #0005;flex:none;padding:4px 2px;font-family:Georgia,serif;font-weight:900;font-size:clamp(12px,1.2vw,23px);line-height:1;text-align:center}
+.bj-card.red{color:#bd2635}.bj-card .bj-suit{font-size:1.2em}
+.bj-card.back{background:repeating-linear-gradient(45deg,#1b355b 0 5px,#314c75 5px 7px);border:2px solid #f1deab;box-shadow:inset 0 0 0 2px #223455,0 2px 5px #0007;color:#eadcba;font-size:13px;place-content:center}
+.bj-card.new{animation:bjDealIn .32s cubic-bezier(.2,.8,.2,1) backwards;animation-delay:var(--deal-delay,0ms)}
+@keyframes bjDealIn{from{transform:translateY(-14px) scale(.85) rotate(-5deg);opacity:0}to{transform:none;opacity:1}}
+.bj-seat .bj-cards{width:100%;flex-wrap:nowrap;gap:2px}.bj-seat .bj-card{flex:0 1 auto;min-width:15px;max-width:48px;padding:3px 1px;font-size:clamp(11px,1.04vw,19px);overflow:hidden}
+.bj-hand-caption{display:flex;align-items:center;justify-content:center;gap:5px;flex-wrap:wrap;line-height:1.12;font-size:clamp(10px,.85vw,14px);font-weight:700;color:#e4f1d9}
+.bj-total{color:#ffe2a0;font-weight:900;font-variant-numeric:tabular-nums}
+.bj-outcome{color:#fff0cb;background:#173f30;border-radius:5px;padding:3px 5px}
+.bj-outcome.gain{color:#cdffac;background:#39702f}.bj-outcome.loss{color:#ffd1c3;background:#712f31}
+.bj-table-note{text-align:center;font-size:clamp(11px,.9vw,16px);color:#d9e8d9;margin:2px 0}
+.bj-tv-foot{display:flex;justify-content:flex-end;align-items:center;margin:0;gap:8px}
+.bj-tv-foot .leave-button{margin:0;background:#0e2d26cc;color:#e4eddb;min-height:28px}
+.bj-mobile-scene{width:100%;position:relative;min-height:calc(100svh - 95px);border:1px solid #ba9c676b;border-radius:18px;overflow:hidden;background:#073628 url('/art/blackjack-mobile.webp') no-repeat center top;background-size:100% auto;padding:clamp(220px,75vw,380px) 10px 13px;margin:8px 0}
+.bj-mobile-top{position:absolute;top:9px;left:9px;right:9px;display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
+.bj-mobile-top .bj-mobile-label{font-size:12px;color:#ffe9b4;font-weight:850;background:#071e1cdb;border:1px solid #d8b9798a;padding:6px 9px;border-radius:9px}
+.bj-mobile-label strong{display:block;font-size:15px}
+.bj-mobile-panel{background:linear-gradient(150deg,#174839fa,#0b2f27fa);border:1px solid #d3b76b9c;border-radius:16px;padding:14px;box-shadow:0 8px 25px #00191288;display:grid;gap:12px;text-align:center}
+.bj-mobile-panel h1,.bj-mobile-panel h2{font-family:Georgia,serif;color:#ffe2a0;margin:0;font-size:clamp(25px,6vw,36px)}
+.bj-mobile-panel p{margin:0;font-size:15px;color:#d7ead9}
+.bj-phone-bank{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:8px 10px;border-radius:10px;background:#081e19b0;border:1px solid #d9b36a55;text-align:left}
+.bj-phone-bank .name-with-avatar{min-width:0;font-size:14px;font-weight:800;overflow-wrap:anywhere}
+.bj-phone-bank .avatar-frame{width:40px;height:40px;flex:none}
+.bj-phone-bank strong{font-size:22px;color:#ffe6a3;font-variant-numeric:tabular-nums;white-space:nowrap}
+.bj-phone-bank small{display:block;font-size:10px;color:#d3e4c5;letter-spacing:.1em}
+.bj-phone-hands{display:grid;gap:8px}
+.bj-phone-hands .bj-hand{background:#123d30;padding:8px}
+.bj-phone-hands .bj-card{width:clamp(39px,11vw,62px);font-size:clamp(20px,5vw,30px);border-radius:6px;padding:6px 3px}
+.bj-phone-hands .bj-hand-caption{font-size:15px}
+.bj-mobile-scene .bj-dealer-area{padding:6px;background:#0a2a21aa;border-radius:11px;width:100%}
+.bj-mobile-scene .bj-dealer-area .bj-card{width:29px;font-size:15px}
+.bj-mobile-scene .bj-dealer-meta{font-size:12px}.bj-mobile-scene .bj-dealer-meta strong{font-size:18px}
+.bj-amount{display:flex;align-items:center;justify-content:center;gap:10px}
+.bj-amount output{font-size:36px;line-height:1;font-weight:950;color:#ffe197;min-width:80px;font-variant-numeric:tabular-nums}
+.bj-amount button,.bj-chips button{background:#204f3e;color:#ffdf9b;border:1px solid #e5c66d88;min-height:41px;padding:9px 15px}
+.bj-chips{display:flex;justify-content:center;gap:7px;flex-wrap:wrap}
+.bj-chips button{border:2px dashed #f6d38c;border-radius:32px;padding:10px;min-width:52px}
+.bj-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.bj-actions button,.bj-main-button{background:linear-gradient(145deg,#ffdb86,#d5aa53);color:#14291b;border:1px solid #ffe0a0;min-height:49px;font-weight:900}
+.bj-actions button.secondary,.bj-mobile-panel button.secondary{background:#1b4738;color:#eaf4de;border:1px solid #789575}
+.bj-actions button:disabled{opacity:.35}
+.bj-mobile-panel .leave-button{margin:0;width:100%}
+.bj-rules{color:#c5d9c7;font-size:11px;line-height:1.35}
+.bj-mobile-panel .rounds-setting{margin:0;background:#0c261f}
+.bj-mobile-panel .rounds-setting-label{color:#f9d891}
+@media(min-width:800px) and (max-height:800px){.bj-tv-scene{padding-top:clamp(180px,29vw,430px);gap:4px}.bj-seat{gap:3px;padding:5px}.bj-seat-identity .avatar-frame{width:31px;height:31px}.bj-card{width:clamp(27px,2.4vw,40px)}.bj-seat-state,.bj-seat-wager .bj-chip{width:14px;height:14px;border-width:2px;margin-right:3px}.bj-seat-wager{font-size:11px}}
+@media(max-width:799px){.tv-mode .bj-tv-scene{padding-top:32vw;min-height:0}.bj-seats{grid-template-columns:repeat(auto-fit,minmax(95px,1fr))}.bj-overlay,.bj-status-panel{padding:7px}.bj-overlay h1{font-size:15px}.bj-overlay p,.bj-status-panel small{font-size:10px}.bj-status-panel strong{font-size:13px}.bj-seat-identity strong{font-size:12px}}
+@media(prefers-reduced-motion:reduce){.bj-card.new{animation:none}}
+
 </style></head><body><main><header><span class="brand">SADHWANI PARTY PACK</span><div class="header-right"><span id="code" class="code"></span><span id="host-indicator" class="host-indicator" hidden>HOST</span><button id="manage" class="header-tool" onclick="openManage()" hidden>Players</button><button id="music" class="header-tool" onclick="toggleMusic()" aria-pressed="false" hidden>Music off</button><button id="sound" class="header-tool" onclick="toggleSound()" aria-pressed="false" hidden>Sound off</button></div></header><div id="error"></div><div id="app"></div></main><audio id="background-music" src="/audio/background.mp3" preload="none" loop></audio><dialog id="player-dialog" aria-labelledby="manage-title"><div class="dialog-heading"><h2 id="manage-title">Manage players</h2><button class="header-tool" onclick="$('player-dialog').close()">Close</button></div><p class="muted">Disconnected players keep their place until you remove them.</p><div id="manage-list"></div></dialog><script>
-const $=id=>document.getElementById(id), app=$('app');let session=JSON.parse(localStorage.getItem('partySession')||'null'), state, last='', busy=false, polling=false, revealTimer=null, requestEpoch=0, homePage="landing", eventCursor=null, countdownPlayed=null, audioContext=null, soundEnabled=false, manageSignature="", audioQueue=0, musicEnabled=false, musicDuckTimer=null, photoClock=null, photoExitTimer=null, pendingCharacter=null,stateReceivedAt=0;const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));const btn=(s,a,cl='')=>`<button type="button" class="${cl}" onclick="${a}">${s}</button>`;const title=g=>({picture:'Picture This',answer:'Good Answer!',repeat:'No Repeats'})[g];const isVotingGame=g=>g==='picture'||g==='answer';
+const $=id=>document.getElementById(id), app=$('app');let session=JSON.parse(localStorage.getItem('partySession')||'null'), state, last='', busy=false, polling=false, revealTimer=null, requestEpoch=0, homePage="landing", eventCursor=null, countdownPlayed=null, audioContext=null, soundEnabled=false, manageSignature="", audioQueue=0, musicEnabled=false, musicDuckTimer=null, photoClock=null, photoExitTimer=null, pendingCharacter=null,stateReceivedAt=0;const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));const btn=(s,a,cl='')=>`<button type="button" class="${cl}" onclick="${a}">${s}</button>`;const title=g=>({picture:'Picture This',answer:'Good Answer!',repeat:'No Repeats',blackjack:'Bette’s Blackjack'})[g];const isVotingGame=g=>g==='picture'||g==='answer';
 const characters={truck:'Box truck',burger:'Gemstone burger',dumbbell:'Iron dumbbell',slot:'Slot machine',bookworm:'Bookworm',buck:'Buck',trout:'Rainbow trout',bette:'Bette the rolling die',mole:'Jewel’s mole'};
 const characterImg=id=>Object.hasOwn(characters,id)?`<img src="/art/characters/${id}.webp" alt="" draggable="false">`:'';
 const avatar=id=>`<span class="avatar-frame${Object.hasOwn(characters,id)?'':' empty'}" aria-hidden="true">${characterImg(id)}</span>`;
@@ -475,7 +559,7 @@ function characterPicker(s){
 }
 
 async function api(action,data={}){try{let res=await fetch('/api/'+action,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...session,...data})}),v=await res.json();if(v.error){if(action==='state'&&['Room not found','Reconnect using your original browser','You were removed from this room.'].includes(v.error)){home();$('error').textContent=v.error==='You were removed from this room.'?v.error:'That room has ended. Create or join a new room.';return null;}throw Error(v.error);}$('error').textContent='';return v}catch(e){$('error').textContent=e.message;return null}}
-function gameCards(){return ['picture','answer','repeat'].map(g=>`<button class="game-card" type="button" data-game="${g}" aria-label="${title(g)}" onclick="create('${g}')"><img src="/art/${g}.webp" alt="${title(g)}"><span class="game-card-copy">${g==='picture'?'Find the funniest photo':g==='answer'?'Write the funniest answer':'Outlast everyone without repeats'}<span class="game-card-arrow" aria-hidden="true"></span></span></button>`).join('')}
+function gameCards(){return ['picture','answer','repeat','blackjack'].map(g=>`<button class="game-card" type="button" data-game="${g}" aria-label="${title(g)}" onclick="create('${g}')"><img src="/art/${g}.webp" alt="${title(g)}">${g==='blackjack'?'<span class="bj-menu-title">Bette’s Blackjack</span>':''}<span class="game-card-copy">${g==='picture'?'Find the funniest photo':g==='answer'?'Write the funniest answer':g==='blackjack'?'Pull up a seat at Bette’s table':'Outlast everyone without repeats'}<span class="game-card-arrow" aria-hidden="true"></span></span></button>`).join('')}
 function showHomePage(page='landing'){
  if(busy||session)return;
  homePage=page;document.body.dataset.homePage=page;$('error').textContent='';
@@ -488,10 +572,10 @@ function showHomePage(page='landing'){
   app.innerHTML=`<div class="landing"><div class="landing-copy"><h1>Game night.<br><span>Made ridiculous.</span></h1></div><div class="landing-art"><img src="/art/party-night.webp" alt="Friends laughing together while playing a party game on their phones" fetchpriority="high"></div><div class="landing-actions"><button type="button" class="landing-action landing-host" onclick="showHomePage('host')"><span>Host Game</span><small>Create a TV room</small></button><button type="button" class="landing-action landing-join" onclick="showHomePage('join')"><span>Join Game</span><small>Enter a room code</small></button></div></div>`;
  }
 }
-function home(){clearTimeout(revealTimer);clearPhotoClock();photoPreloads=null;stopAllCues();stopMusic(true);requestEpoch++;document.body.classList.remove('tv-mode');delete document.body.dataset.phase;session=null;state=null;last='';pendingCharacter=null;eventCursor=null;countdownPlayed=null;soundEnabled=false;$('host-indicator').hidden=true;$('manage').hidden=true;$('sound').hidden=true;$('music').hidden=true;if($('player-dialog').open)$('player-dialog').close();localStorage.removeItem('partySession');$('code').textContent='';showHomePage('landing')}
+function home(){clearTimeout(revealTimer);clearPhotoClock();photoPreloads=null;stopAllCues();stopMusic(true);requestEpoch++;document.body.classList.remove('tv-mode');delete document.body.dataset.phase;delete document.body.dataset.game;session=null;state=null;last='';pendingCharacter=null;eventCursor=null;countdownPlayed=null;soundEnabled=false;$('host-indicator').hidden=true;$('manage').hidden=true;$('sound').hidden=true;$('music').hidden=true;if($('player-dialog').open)$('player-dialog').close();localStorage.removeItem('partySession');$('code').textContent='';showHomePage('landing')}
 function setHomeBusy(value){busy=value;document.querySelectorAll('.home-panel button').forEach(b=>b.disabled=value)}
 async function create(game){
- if(busy||session||homePage!=='host'||!['picture','answer','repeat'].includes(game))return;
+ if(busy||session||homePage!=='host'||!['picture','answer','repeat','blackjack'].includes(game))return;
  setHomeBusy(true);soundEnabled=true;unlockSound();primeCues();musicEnabled=true;startMusic();
  const v=await api('create',{game});setHomeBusy(false);
  if(v){eventCursor=0;save({...v,screen:true})}else{stopMusic(true);soundEnabled=false}
@@ -528,7 +612,7 @@ function duckMusic(ms=750){if(!musicEnabled||music.paused)return;clearTimeout(mu
 for(const evt of ['playing','pause','error'])music.addEventListener(evt,updateMusicButton);
 const DEFAULT_ROUNDS=5,MIN_ROUNDS=1,MAX_ROUNDS=20;
 async function adjustRounds(delta){
- if(!state||state.phase!=='lobby'||!isVotingGame(state.game)||session?.screen||state.me!==state.host||busy)return;
+ if(!state||state.phase!=='lobby'||!(isVotingGame(state.game)||state.game==='blackjack')||session?.screen||state.me!==state.host||busy)return;
  const current=state.total_rounds??DEFAULT_ROUNDS,n=Math.min(MAX_ROUNDS,Math.max(MIN_ROUNDS,current+delta));
  if(n===current)return;
  const buttons=Array.from(document.querySelectorAll('.rounds-stepper button'));buttons.forEach(b=>b.disabled=true);
@@ -665,6 +749,7 @@ function playStateSounds(s){
    if(e.kind==='join')sound('join',e.variant);
    else if(e.kind==='character_join')playCue('woosh-big',{volume:.65});
    else if(e.kind==='kickoff')sound('kickoff');
+   else if(e.kind==='bj_bet'||e.kind==='bj_move')playCue('woosh-small',{volume:.33});
    else if(newActivity.includes(e)){
     activity.add(e.player);
     if(session?.screen&&soundEnabled){
@@ -733,9 +818,119 @@ function renderPhotoFrame(){
 }
 function scheduleReveal(s){
  clearTimeout(revealTimer);
- const ms=['reveal','answer_reveal'].includes(s.phase)?s.reveal_next_in_ms:s.phase==='countdown'?s.countdown_next_in_ms:s.phase==='results'?s.results_next_in_ms:s.stage_next_in_ms;
+ const ms=s.game==='blackjack'&&s.blackjack?.next_in_ms!=null?s.blackjack.next_in_ms:['reveal','answer_reveal'].includes(s.phase)?s.reveal_next_in_ms:s.phase==='countdown'?s.countdown_next_in_ms:s.phase==='results'?s.results_next_in_ms:s.stage_next_in_ms;
  if(Number.isFinite(ms))revealTimer=setTimeout(poll,Math.max(40,ms+30));
 }
+// Blackjack views are separate from the prompt-based games. Only TV receives every seat.
+let bjDraftKey=null,bjDraftAmount=50;
+const bjNumber=n=>Number(n??0).toLocaleString('en-US');
+const bjSuit={S:'♠',H:'♥',D:'♦',C:'♣'};
+const bjSuitName={S:'spades',H:'hearts',D:'diamonds',C:'clubs'};
+function bjCards(cards=[],old=[],animate=true){
+ return '<div class="bj-cards">'+cards.map((card,i)=>{
+  const animateCard=animate&&card!==old[i],extra=animateCard?' new':'',delay=animateCard?' style="--deal-delay:'+Math.min(i*65,260)+'ms"':'';
+  if(!card)return '<span class="bj-card back'+extra+'" aria-label="Face-down card"'+delay+'>◆</span>';
+  const rank=esc(card.slice(0,-1)),suit=card.slice(-1);
+  return '<span class="bj-card'+(['H','D'].includes(suit)?' red':'')+extra+'" aria-label="'+rank+' of '+bjSuitName[suit]+'"'+delay+'><span>'+rank+'</span><span class="bj-suit">'+bjSuit[suit]+'</span></span>';
+ }).join('')+'</div>';
+}
+function bjHand(h,index,s,k,prev,phone=false){
+ const b=s.blackjack,active=s.phase==='bj_play'&&b.turn===k&&b.turn_hand===index;
+ const old=prev?.blackjack?.hand_id===b.hand_id?prev.blackjack.seats?.[k]?.hands?.[index]?.cards||[]:[];
+ const result=h.outcome?'<span class="bj-outcome '+(h.net>0?'gain':h.net<0?'loss':'')+'">'+esc(h.outcome)+(h.net>0?' +'+bjNumber(h.net):h.net<0?' −'+bjNumber(-h.net):'')+'</span>':'';
+ const handState=h.status==='blackjack'?'Blackjack':h.status==='bust'?'Bust':h.status==='stood'?'Stands':'';
+ return '<div class="bj-hand'+(active?' current':'')+'">'+bjCards(h.cards,old)+
+  '<div class="bj-hand-caption">'+(b.seats[k].hands.length>1?'H'+(index+1)+' · ':'')+
+  (h.total!=null?'<strong class="bj-total">'+(h.soft&&h.total<21?'Soft ':'')+h.total+'</strong>':'')+
+  '<span>Bet '+bjNumber(h.bet)+'</span>'+result+(!h.outcome&&handState?'<span>'+handState+'</span>':'')+'</div></div>';
+}
+function bjDealer(s,prev){
+ const b=s.blackjack;if(!b?.dealer?.length)return '';
+ const old=prev?.blackjack?.hand_id===b.hand_id?prev.blackjack.dealer||[]:[];
+ return '<div class="bj-dealer-area"><div class="bj-dealer-meta"><span>BETTE · DEALER</span><strong>'+ (b.dealer_hidden?'Showing ':'Total ')+b.dealer_total+(!b.dealer_hidden&&b.dealer_total>21?' · Bust':!b.dealer_hidden&&b.dealer.length===2&&b.dealer_total===21?' · Blackjack':'')+'</strong></div>'+bjCards(b.dealer,old)+'</div>';
+}
+function bjStatus(s){
+ const b=s.blackjack;
+ if(s.phase==='lobby')return ['Join the table',Object.values(s.players).filter(p=>p.character).length+' ready'];
+ if(s.phase==='countdown')return ['Dealing in '+s.countdown,'Get ready'];
+ if(s.phase==='bj_bet')return ['Place your bets',b.ready_count+' / '+Object.keys(s.players).length+' ready'];
+ if(s.phase==='bj_deal')return ['Cards on the table','Dealing...'];
+ if(s.phase==='bj_play')return [(s.players[b.turn]?.name||'Player')+'’s turn','Choose hit, stand, double or split'];
+ if(s.phase==='bj_dealer')return ['Bette’s turn','Dealer plays automatically'];
+ if(s.phase==='bj_results')return ['Hand settled',s.round>=s.total_rounds?'Final results next':'Next hand in a moment'];
+ if(s.phase==='end')return ['Table champion',s.winners.map(k=>s.players[k]?.name).filter(Boolean).join(' & ')];
+ return ['Blackjack',''];
+}
+function bjSeat(k,s,prev){
+ const b=s.blackjack,p=s.players[k],seat=b?.seats?.[k],active=s.phase==='bj_play'&&b.turn===k;
+ let status=!seat?(p.character?'Ready':'Choosing character'):({pending:'Betting...',ready:'Bet locked',sitting:'Sitting out',broke:'No chips to bet',playing:active?'YOUR TURN':'Waiting',settled:'Settled'})[seat.status];
+ if(s.phase==='end'&&s.winners.includes(k))status='CHAMPION';
+ if(!p.online)status+=' · Offline';
+ const bet=seat?.hands.reduce((sum,h)=>sum+h.bet,0)||0;
+ return '<article class="bj-seat'+(active?' active':'')+(s.phase==='end'&&s.winners.includes(k)?' champion':'')+'" data-seat="'+k+'"><div class="bj-seat-identity">'+avatar(p.character)+'<strong>'+esc(p.name)+'</strong></div><div class="bj-seat-bank"><i class="bj-chip" aria-hidden="true"></i>'+bjNumber(seat?.chips??1000)+' chips</div>'+
+  '<div class="bj-seat-state '+(active?'active':seat?.status==='ready'?'ready':'')+'">'+esc(status)+'</div>'+
+  (bet?'<div class="bj-seat-wager"><i class="bj-chip" aria-hidden="true"></i>Total bet '+bjNumber(bet)+'</div>':'')+(seat?.hands||[]).map((h,i)=>h.cards.length?bjHand(h,i,s,k,prev):'').join('')+'</article>';
+}
+function bjRoundSetting(s){
+ const n=s.total_rounds||10;
+ return '<div class="rounds-setting"><span class="rounds-setting-label">Number of hands</span><div class="rounds-stepper"><button type="button" data-delta="-1" aria-label="Fewer hands" onclick="adjustRounds(-1)" '+(n<=1?'disabled':'')+'>−</button><output aria-live="polite">'+n+'</output><button type="button" data-delta="1" aria-label="More hands" onclick="adjustRounds(1)" '+(n>=20?'disabled':'')+'>+</button></div></div>';
+}
+function bjBetLimit(s){const b=s.blackjack,seat=b.seats[s.me];return Math.floor((seat?.chips||0)/b.bet_step)*b.bet_step}
+function adjustBjBet(delta,absolute=false){
+ const s=state;if(!s||s.game!=='blackjack'||s.phase!=='bj_bet'||busy||s.blackjack.seats[s.me]?.status!=='pending')return;
+ bjDraftAmount=Math.max(s.blackjack.min_bet,Math.min(bjBetLimit(s),absolute?delta:bjDraftAmount+delta));last='';show(s);
+}
+function placeBjBet(amount){
+ if(state?.phase==='bj_bet')act('bj_bet',{amount,hand_id:state.blackjack.hand_id});
+}
+function bjMove(move){
+ if(state?.phase==='bj_play')act('bj_move',{move,hand_id:state.blackjack.hand_id,version:state.blackjack.version});
+}
+function bjDealEarly(){if(state?.phase==='bj_bet')act('bj_deal',{hand_id:state.blackjack.hand_id})}
+function renderBlackjack(s,prev,tv,host){
+ const b=s.blackjack,p=s.players[s.me],keys=Object.keys(s.players),[heading,sub]=bjStatus(s);
+ if(tv){
+  const lobby=s.phase==='lobby',seats=keys.map(k=>bjSeat(k,s,prev));
+  if(lobby)for(let i=keys.length;i<9;i++)seats.push('<article class="bj-seat empty" aria-label="Open seat">Open seat</article>');
+  const info=lobby?'<h1>Bette’s Blackjack</h1><p>Join at '+esc(location.host)+'</p><div class="bj-join-code">'+esc(s.code)+'</div>':'<h1>Hand '+s.round+' / '+s.total_rounds+'</h1><p>Play chips only</p>';
+  app.innerHTML='<div class="bj-tv-scene"><div class="bj-overlay">'+info+'</div><div class="bj-status-panel"><strong>'+esc(heading)+'</strong><small>'+esc(sub)+'</small></div>'+bjDealer(s,prev)+
+   '<div class="bj-seats" style="--seat-count:'+Math.max(1,seats.length)+'">'+seats.join('')+'</div><p class="bj-table-note">Blackjack pays 3:2 · Dealer stands on all 17s · Virtual chips only</p><div class="bj-tv-foot">'+btn('Leave room','leaveRoom()','secondary leave-button')+'</div></div>';
+  return;
+ }
+ const lobby=s.phase==='lobby',seat=b?.seats?.[s.me],chips=seat?.chips??1000;
+ let h='<div class="bj-phone-bank">'+nameAvatar(p)+'<div><strong><i class="bj-chip" aria-hidden="true"></i> '+bjNumber(chips)+'</strong><small>CHIPS AVAILABLE</small></div></div>';
+ if(lobby){
+  const ready=keys.filter(k=>s.players[k].character).length,allReady=ready>=1&&ready===keys.length;
+  h+='<h1>Take your seat</h1><p>'+ready+' / '+keys.length+' players ready · '+s.total_rounds+' hands</p>';
+  h+=host?bjRoundSetting(s)+'<button class="bj-main-button" onclick="act(\'start\')" '+(!allReady?'disabled':'')+'>Start blackjack</button>':'<p>Waiting for the host to start the table.</p>';
+ }else if(s.phase==='countdown'){
+  h+='<h1>Dealing in '+s.countdown+'</h1><p>Get ready to place your first bet.</p>';
+ }else if(s.phase==='bj_bet'){
+  if(bjDraftKey!==b.hand_id){bjDraftKey=b.hand_id;bjDraftAmount=Math.min(50,bjBetLimit(s))}
+  if(seat?.status==='pending'){
+   bjDraftAmount=Math.max(b.min_bet,Math.min(bjBetLimit(s),bjDraftAmount));
+   h+='<h2>Place your bet</h2><div class="bj-amount"><button aria-label="Decrease bet" onclick="adjustBjBet(-10)" '+(bjDraftAmount<=b.min_bet?'disabled':'')+'>−</button><output aria-live="polite">'+bjNumber(bjDraftAmount)+'</output><button aria-label="Increase bet" onclick="adjustBjBet(10)" '+(bjDraftAmount>=bjBetLimit(s)?'disabled':'')+'>+</button></div><div class="bj-chips">'+[10,50,100,250].map(n=>'<button onclick="adjustBjBet('+n+',true)" '+(n>bjBetLimit(s)?'disabled':'')+'>'+n+'</button>').join('')+'</div><div class="bj-actions"><button onclick="placeBjBet(bjDraftAmount)">Lock bet</button><button class="secondary" onclick="placeBjBet(0)">Sit out</button></div>';
+  }else if(seat?.status==='ready')h+='<h2>Bet locked</h2><p>'+bjNumber(seat.hands[0].bet)+' chips on the table.</p><p>Waiting for the other players.</p>';
+  else h+='<h2>'+(seat?.status==='broke'?'No chips to bet':'Sitting this hand out')+'</h2><p>Watch the table on TV.</p>';
+  if(host&&b.bet_count>0&&b.ready_count<keys.length)h+=btn('Deal now · skip pending bets','bjDealEarly()','secondary');
+ }else if(s.phase==='end'){
+  const won=s.winners.includes(s.me);
+  h+='<h1>'+(won?'Table champion!':'Table finished')+'</h1><p>Final balance: '+bjNumber(chips)+' chips</p>';
+  if(host)h+=btn('Run it back',"act('rematch')",'bj-main-button');
+ }else{
+  h+=bjDealer(s,prev);
+  if(seat?.hands?.length)h+='<div class="bj-phone-hands">'+seat.hands.map((hand,i)=>bjHand(hand,i,s,s.me,prev,true)).join('')+'</div>';
+  if(s.phase==='bj_play'&&b.turn===s.me){
+   h+='<h2>Your turn'+(seat.hands.length>1?' · Hand '+(b.turn_hand+1):'')+'</h2><div class="bj-actions">'+[['hit','Hit'],['stand','Stand'],['double','Double down'],['split','Split']].map(([move,label])=>'<button '+(!b.moves.includes(move)?'disabled':'')+' onclick="bjMove(\''+move+'\')">'+label+'</button>').join('')+'</div>';
+  }else if(s.phase==='bj_results'){
+   const net=(seat?.hands||[]).reduce((sum,hand)=>sum+(hand.net||0),0);
+   h+='<h2>'+(seat?.hands.length?(net>0?'Won '+bjNumber(net)+' chips':net<0?'Lost '+bjNumber(-net)+' chips':'Push · no change'):'Hand settled')+'</h2><p>'+esc(sub)+'</p>';
+  }else h+='<h2>'+esc(heading)+'</h2><p>'+esc(sub)+'</p>';
+ }
+ h+='<div class="bj-rules">Virtual chips only · Blackjack 3:2 · Dealer stands on 17</div>'+btn('Leave room','leaveRoom()','secondary leave-button');
+ app.innerHTML='<div class="bj-mobile-scene"><div class="bj-mobile-top"><div class="bj-mobile-label"><strong>BETTE’S BLACKJACK</strong>Hampton Beach</div><div class="bj-mobile-label">'+(lobby?'Lobby':'Hand '+s.round+' / '+s.total_rounds)+'</div></div><div class="bj-mobile-panel">'+h+'</div></div>';
+}
+
 function show(s){
  // A response arriving just before the local final-photo deadline must not
  // cut the last frame short. Delay only small clock/network discrepancies.
@@ -745,7 +940,7 @@ function show(s){
  }
  const previous=state;state=s;stateReceivedAt=performance.now();syncPhotoClock(s);scheduleReveal(s);const activity=playStateSounds(s);updateSoundButton();updateMusicButton();updateManage(s);
  const photoPhase=s.game==='picture'&&s.phase==='answer_reveal';
- let signature=JSON.stringify({...s,index:photoPhase?undefined:s.index,answers:photoPhase?undefined:s.answers,revealed_vote_count:photoPhase?undefined:s.revealed_vote_count,reveal_reaction:photoPhase?undefined:s.reveal_reaction,reveal_elapsed_ms:undefined,reveal_next_in_ms:undefined,countdown_next_in_ms:undefined,results_next_in_ms:undefined,results_elapsed_ms:undefined,champion_elapsed_ms:undefined,stage_elapsed_ms:undefined,stage_next_in_ms:undefined,events:undefined,event_seq:undefined,players:Object.fromEntries(Object.entries(s.players).map(([k,v])=>[k,{...v,seen:0}]))});
+ let signature=JSON.stringify({...s,blackjack:s.blackjack?{...s.blackjack,next_in_ms:undefined}:undefined,index:photoPhase?undefined:s.index,answers:photoPhase?undefined:s.answers,revealed_vote_count:photoPhase?undefined:s.revealed_vote_count,reveal_reaction:photoPhase?undefined:s.reveal_reaction,reveal_elapsed_ms:undefined,reveal_next_in_ms:undefined,countdown_next_in_ms:undefined,results_next_in_ms:undefined,results_elapsed_ms:undefined,champion_elapsed_ms:undefined,stage_elapsed_ms:undefined,stage_next_in_ms:undefined,events:undefined,event_seq:undefined,players:Object.fromEntries(Object.entries(s.players).map(([k,v])=>[k,{...v,seen:0}]))});
  if(signature===last)return;
  const samePrompt=previous&&previous.prompt_id===s.prompt_id&&s.phase==='submit';
  let old=samePrompt?$('textanswer')?.value:undefined,oldfile=samePrompt?$('file')?.files[0]:undefined;last=signature;
@@ -754,12 +949,14 @@ function show(s){
  document.body.classList.toggle('tv-mode',tv);
  delete document.body.dataset.homePage;
  document.body.dataset.phase=s.phase;
+ document.body.dataset.game=s.game;
  $('host-indicator').hidden=!host;$('manage').hidden=!host;
  if(!tv&&s.phase==='lobby'&&!players[s.me]?.character){
   document.body.dataset.phase='character-selection';
   app.innerHTML=characterPicker(s);return;
  }
  pendingCharacter=null;
+ if(s.game==='blackjack'){renderBlackjack(s,previous,tv,host);return}
  const readyCount=Object.values(players).filter(p=>p.character).length,choosingCount=Object.keys(players).length-readyCount;
  const allReady=readyCount>=2&&choosingCount===0;
  const sameRound=previous&&previous.prompt_id===s.prompt_id;
