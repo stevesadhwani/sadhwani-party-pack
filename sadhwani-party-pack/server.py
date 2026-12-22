@@ -6,6 +6,8 @@ BANK=json.load(open('prompts.json', encoding='utf-8')); rooms={}; lock=threading
 HOST_TIMEOUT = 15  # seconds without a player heartbeat
 PHOTO_REVEAL_SECONDS = 4
 REPEAT_REVEAL_SECONDS = 2
+COUNTDOWN_SECONDS = 3
+RESULTS_SECONDS = 5
 def token(): return secrets.token_urlsafe(24)
 def room_code():
  # Four numeric digits, including leading zeros. Never reuse an active code.
@@ -20,14 +22,62 @@ def reveal_seconds(r):
 def norm(s): return re.sub(r'[^\w]','',unicodedata.normalize('NFKD',s).casefold())
 def prompt(r):
  if not r['deck']: r['deck']=random.sample(BANK[r['game']],len(BANK[r['game']]))
- r['prompt_id']=secrets.token_hex(8); r['prompt']=r['deck'].pop(); r['winners']=[]; r.pop('counts',None); r['answers']={}; r['votes']={}; r['order']=[]; r['index']=0; r['marked']=[]; r['phase']='submit'; r.pop('reveal_started',None)
+ r['prompt_id']=secrets.token_hex(8); r['prompt']=r['deck'].pop(); r['winners']=[]; r.pop('counts',None); r['answers']={}; r['votes']={}; r['order']=[]; r['index']=0; r['marked']=[]; r['manual_marks']={}; r['life_losses']=[]; r['tie']=False; r['phase']='submit'; r.pop('reveal_started',None)
 def reveal(r):
  r['order']=list(r['answers']); random.shuffle(r['order']); r['index']=0; r['phase']='reveal' if r['order'] else 'judge'
  if r['order']:r['reveal_started']=time.monotonic()
- if r['game']=='repeat':
-  groups={}
-  for p,a in r['answers'].items(): groups.setdefault(norm(a),[]).append(p)
-  r['marked']=[p for g in groups.values() if len(g)>1 for p in g]
+ if r['game']=='repeat':refresh_marks(r)
+def refresh_marks(r):
+ groups={}
+ for p,a in r['answers'].items():groups.setdefault(norm(a),[]).append(p)
+ automatic={p for g in groups.values() if len(g)>1 for p in g}
+ r['marked']=[p for p in r['answers'] if r.get('manual_marks',{}).get(p,p in automatic)]
+def event(r,kind,**data):
+ r['event_seq']+=1
+ r['events'].append({'id':r['event_seq'],'kind':kind,**data})
+ r['events']=r['events'][-64:]
+def end_game(r):
+ r['phase']='end'
+ if r['game']=='picture':
+  high=max((v['score'] for v in r['players'].values()),default=0)
+  r['winners']=[k for k,v in r['players'].items() if v['score']==high]
+ else:r['winners']=[k for k,v in r['players'].items() if v['lives']>0]
+def next_round(r):
+ done=len(r['players'])<2 or (r['round']>=10 if r['game']=='picture' else sum(v['lives']>0 for v in r['players'].values())<=1)
+ if done:end_game(r)
+ else:r['round']+=1;prompt(r)
+def tick(r):
+ now=time.monotonic()
+ if r['phase']=='countdown' and now>=r['countdown_started']+COUNTDOWN_SECONDS:
+  prompt(r);event(r,'kickoff')
+ elif r['phase']=='results' and now>=r['results_started']+RESULTS_SECONDS:next_round(r)
+ tick_reveal(r)
+ maybe_finish_voting(r)
+def kick(r,target):
+ r['kicked_keys'].add(r['players'][target]['secret'])
+ del r['players'][target]
+ r['answers'].pop(target,None)
+ r['votes']={k:v for k,v in r['votes'].items() if k!=target and v!=target}
+ r.get('manual_marks',{}).pop(target,None)
+ if target in r['order']:
+  pos=r['order'].index(target);r['order'].remove(target)
+  if r['phase']=='reveal':
+   if pos<r['index']:
+    r['reveal_started']+=reveal_seconds(r);r['index']-=1
+   elif pos==r['index']:
+    r['reveal_started']=time.monotonic()-r['index']*reveal_seconds(r)
+   if r['index']>=len(r['order']):r['phase']='judge'
+ for field in ('winners','marked','life_losses'):
+  r[field]=[k for k in r.get(field,[]) if k!=target]
+ r.get('counts',{}).pop(target,None)
+ if r['game']=='repeat' and r['phase'] in ('reveal','judge'):refresh_marks(r)
+ if r['phase']=='countdown' and len(r['players'])<2:r['phase']='lobby'
+ elif r['phase'] not in ('lobby','countdown','results','end'):
+  if len(r['players'])<2:end_game(r)
+  elif r['game']=='repeat' and sum(v['lives']>0 for v in r['players'].values())<=1:end_game(r)
+  elif r['phase']=='submit' and len(r['answers'])==len(r['players']):reveal(r)
+ elif r['phase']=='end':end_game(r)
+ maybe_finish_voting(r)
 def tick_reveal(r):
  # Server-authoritative timeline, independent of the host or client clocks.
  if r['phase']!='reveal':return
@@ -44,25 +94,19 @@ def finish(r):
  else:
   alive=[p for p,v in r['players'].items() if v['lives']>0]; marked=set(r['marked']); eliminated=[p for p in alive if p in marked and r['players'][p]['lives']==1]
   r['tie']=len(eliminated)==len(alive)
-  if not r['tie']:
-   for p in alive:
-    if p in marked:r['players'][p]['lives']-=1
+  r['life_losses']=[p for p in alive if p in marked] if not r['tie'] else []
+  for p in r['life_losses']:r['players'][p]['lives']-=1
   r['winners']=[p for p,v in r['players'].items() if v['lives']>0]
- r['phase']='results'
+ r['phase']='results';r['results_started']=time.monotonic()
 def online(player, now=None):
  return (time.time() if now is None else now) - player['seen'] < HOST_TIMEOUT
 
 def eligible_voters(r):
- # A player needs at least one entry other than their own to vote.
- # Keep votes already cast even if that player disconnects.
- return [k for k,v in r['players'].items() if (online(v) or k in r['votes']) and any(t!=k for t in r['answers'])]
+ # Disconnected players retain their seats and obligations until explicitly kicked.
+ return [k for k in r['players'] if any(t!=k for t in r['answers'])]
 def maybe_finish_voting(r):
- if r['game']=='picture' and r['phase']=='judge':
-  eligible=eligible_voters(r)
-  # A room with no eligible vote can proceed with no winner. If everyone
-  # has gone offline, leave the phase alone until someone returns.
-  if (eligible or not r['answers'] or any(online(v) for v in r['players'].values())) and all(k in r['votes'] for k in eligible):
-   finish(r)
+ if r['game']=='picture' and r['phase']=='judge' and all(k in r['votes'] for k in eligible_voters(r)):
+  finish(r)
 def elect_host(r):
  # Keep the current host while connected. Dict insertion order is join order.
  # Only elect a successor when the current host is unavailable.
@@ -72,7 +116,13 @@ def elect_host(r):
  r['host'] = next((k for k,v in r['players'].items() if online(v, now)), None)
 
 def view(r,p):
- d={k:v for k,v in r.items() if k not in ('deck','screen','answers','votes','players','reveal_started')}; d['players']={k:{**{x:y for x,y in v.items() if x!='secret'},'online':online(v)} for k,v in r['players'].items()}; d['me']=p; d['submitted']=list(r['answers']); d['voted']=list(r['votes']); d['mine']=r['answers'].get(p); d['myvote']=r['votes'].get(p)
+ d={k:v for k,v in r.items() if k not in ('deck','screen','answers','votes','players','reveal_started','countdown_started','results_started','kicked_keys','manual_marks')}; d['players']={k:{**{x:y for x,y in v.items() if x!='secret'},'online':online(v)} for k,v in r['players'].items()}; d['me']=p; d['submitted']=list(r['answers']); d['voted']=list(r['votes']); d['mine']=r['answers'].get(p); d['myvote']=r['votes'].get(p)
+ if r['phase']=='countdown':
+  remaining=max(0,COUNTDOWN_SECONDS-(time.monotonic()-r['countdown_started']))
+  import math
+  d['countdown']=max(1,math.ceil(remaining))
+  d['countdown_next_in_ms']=max(0,round((remaining-(d['countdown']-1))*1000))
+ if r['phase']=='results':d['results_next_in_ms']=max(0,round((RESULTS_SECONDS-time.monotonic()+r['results_started'])*1000))
  if r['game']=='picture' and r['phase']=='judge':d['voter_total']=len(eligible_voters(r))
  if r['phase']=='reveal':
   visible=r['order'][r['index']:r['index']+1]
@@ -80,7 +130,7 @@ def view(r,p):
   d['reveal_next_in_ms']=max(0,round(((r['index']+1)*reveal_seconds(r)-elapsed)*1000))
  else:
   visible=r['order'] if r['phase'] in ('judge','results','end') else []
- d['answers']={k:r['answers'][k] for k in visible}; return d
+ d['answers']={k:r['answers'][k] for k in visible if k in r['answers']}; return d
 class Handler(SimpleHTTPRequestHandler):
  def guess_type(self, path):
   kind = super().guess_type(path)
@@ -97,13 +147,13 @@ class Handler(SimpleHTTPRequestHandler):
    with lock:
     if action=='create':
      game=a['game']; assert game in BANK; code=room_code()
-     r=rooms[code]={'code':code,'game':game,'screen':token(),'players':{},'host':None,'phase':'lobby','round':1,'deck':random.sample(BANK[game],len(BANK[game])),'answers':{},'votes':{},'order':[],'index':0,'marked':[],'prompt':'','winners':[]}; out={'code':code,'key':r['screen']}
+     r=rooms[code]={'code':code,'game':game,'screen':token(),'players':{},'host':None,'phase':'lobby','round':1,'deck':random.sample(BANK[game],len(BANK[game])),'answers':{},'votes':{},'order':[],'index':0,'marked':[],'prompt':'','winners':[],'events':[],'event_seq':0,'kicked_keys':set(),'life_losses':[],'manual_marks':{}}; out={'code':code,'key':r['screen']}
     else:
      r=rooms.get(a.get('code','').upper()); assert r,'Room not found'; key=a.get('key'); screen=key==r['screen']; p=next((k for k,v in r['players'].items() if v['secret']==key),None)
      if action=='join':
-      assert r['phase']=='lobby','Game already started; use your original device to reconnect'; assert a.get('game')==r['game'],'Wrong game'; name=a['name'].strip()[:30]; assert name,'Enter a name'; assert not any(v['name'].casefold()==name.casefold() for v in r['players'].values()),'Name already taken'; p=secrets.token_hex(8); secret=token(); r['players'][p]={'secret':secret,'name':name,'score':0,'lives':3,'seen':time.time()}; elect_host(r); out={'key':secret,'code':r['code']}
+      assert r['phase']=='lobby','Game already started; use your original device to reconnect'; assert a.get('game')==r['game'],'Wrong game'; name=a['name'].strip()[:30]; assert name,'Enter a name'; assert not any(v['name'].casefold()==name.casefold() for v in r['players'].values()),'Name already taken'; p=secrets.token_hex(8); secret=token(); r['players'][p]={'secret':secret,'name':name,'score':0,'lives':3,'seen':time.time()}; elect_host(r); event(r,'join',variant=secrets.randbelow(6),player=p); out={'key':secret,'code':r['code']}
      else:
-      assert screen or p in r['players'],'Reconnect using your original browser'; tick_reveal(r); phase=r['phase'];
+      assert key not in r['kicked_keys'],'You were removed from this room.'; assert screen or p in r['players'],'Reconnect using your original browser'; tick(r); phase=r['phase'];
       # Elect before refreshing a returning former host, so it cannot
       # invalidate an already-due handover to another connected player.
       elect_host(r)
@@ -113,7 +163,10 @@ class Handler(SimpleHTTPRequestHandler):
       host=p is not None and p==r['host']
       if action in ('state','leave'):pass
       elif action=='start':
-       assert host and phase=='lobby' and sum(online(v) for v in r['players'].values())>=2,'At least two connected players are needed to start'; prompt(r)
+       assert host and phase=='lobby' and len(r['players'])>=2,'At least two players are needed to start'; r['phase']='countdown';r['countdown_started']=time.monotonic()
+      elif action=='kick':
+       target=a.get('target');assert host and target in r['players'] and target!=p,'Only the host can remove another player.'
+       kick(r,target)
       elif action=='skip':
        assert host and phase=='submit'; prompt(r)
       elif action=='submit':
@@ -126,22 +179,26 @@ class Handler(SimpleHTTPRequestHandler):
       elif action=='vote':
        assert not screen and phase=='judge' and r['game']=='picture'; target=a['target']; assert target in r['answers'] and target!=p,'Choose another player’s entry'; assert p not in r['votes'],'Your vote is already locked in'; r['votes'][p]=target
       elif action=='mark':
-       assert host and phase=='judge' and r['game']=='repeat'; target=a['target']; assert target in r['answers']; r['marked']=list(set(r['marked'])^{target})
+       assert host and phase=='judge' and r['game']=='repeat'; target=a['target']; assert target in r['answers']; r['manual_marks'][target]=target not in r['marked'];refresh_marks(r)
       elif action=='finish':
        assert host and phase=='judge'; finish(r)
       elif action=='next':
-       assert host and phase=='results'; done=r['round']>=10 if r['game']=='picture' else len(r['winners'])<=1
-       if done:
-        r['phase']='end'
-        if r['game']=='picture':r['winners']=[k for k,v in r['players'].items() if v['score']==max(x['score'] for x in r['players'].values())]
-       else:r['round']+=1; prompt(r)
+       raise ValueError('Rounds advance automatically')
       else:raise ValueError('Unknown action')
       maybe_finish_voting(r)
       out=view(r,p)
+    payload=json.dumps(out,ensure_ascii=False).encode('utf-8')
    self.send_response(200)
-  except Exception as e:out={'error':str(e) or 'Action not allowed'}; self.send_response(400)
-  self.send_header('Content-Type','application/json; charset=utf-8'); self.end_headers(); self.wfile.write(json.dumps(out, ensure_ascii=False).encode('utf-8'))
+  except Exception as e:payload=json.dumps({'error':str(e) or 'Action not allowed'},ensure_ascii=False).encode('utf-8'); self.send_response(400)
+  self.send_header('Content-Type','application/json; charset=utf-8'); self.end_headers(); self.wfile.write(payload)
+def run_clock():
+ while True:
+  time.sleep(.08)
+  with lock:
+   for r in rooms.values():
+    elect_host(r);tick(r)
 if __name__=='__main__':
  port=int(os.environ.get('PORT','8080'))
  print(f'Sadhwani Party Pack listening on port {port}',flush=True)
+ threading.Thread(target=run_clock,daemon=True).start()
  ThreadingHTTPServer(('0.0.0.0',port),Handler).serve_forever()

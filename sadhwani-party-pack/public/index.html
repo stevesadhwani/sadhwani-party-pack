@@ -156,25 +156,77 @@ img{width:100%;max-height:58vh;object-fit:contain;border-radius:12px;display:blo
 }
 @media(max-width:540px){.answer-card .repeat-answer{min-height:80px;font-size:26px;padding:16px}.answer-card .answer-author{padding:12px}.winner-caption{gap:8px}.winner-card{padding:9px}.winner-shot img{max-height:48vh}.winner-score{padding:7px}.winner-name{font-size:21px}}
 @media(prefers-reduced-motion:reduce){.player-card.submitted-now,.submitted-now .submitted-badge,.celebrating .winner-card,.celebrating .winner-shot img,.celebrating .winner-score,.celebrating .score-before,.celebrating .score-after,.celebrating .plus-one{animation:none}.score-before,.plus-one{opacity:0}.score-after{opacity:1}}
-</style></head><body><main><header><span class="brand">SADHWANI PARTY PACK</span><div class="header-right"><span id="code" class="code"></span><span id="host-indicator" class="host-indicator" hidden>HOST</span></div></header><div id="error"></div><div id="app"></div></main><script>
-const $=id=>document.getElementById(id), app=$('app');let session=JSON.parse(localStorage.getItem('partySession')||'null'), state, last='', busy=false, polling=false, revealTimer=null, requestEpoch=0;const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));const btn=(s,a,cl='')=>`<button type="button" class="${cl}" onclick="${a}">${s}</button>`;const title=g=>g==='picture'?'Picture This':'No Repeats';
-async function api(action,data={}){try{let res=await fetch('/api/'+action,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...session,...data})}),v=await res.json();if(v.error){if(action==='state'&&['Room not found','Reconnect using your original browser'].includes(v.error)){home();$('error').textContent='That room has ended. Create or join a new room.';return null;}throw Error(v.error);}$('error').textContent='';return v}catch(e){$('error').textContent=e.message;return null}}
-function home(){clearTimeout(revealTimer);requestEpoch++;document.body.classList.remove('tv-mode');delete document.body.dataset.phase;session=null;state=null;last='';$('host-indicator').hidden=true;localStorage.removeItem('partySession');$('code').textContent='';app.innerHTML=`<h1>Game night.<br>Made ridiculous.</h1><section><h2>Choose your game</h2><select id="game"><option value="picture">Picture This - image showdown</option><option value="repeat">No Repeats - survival trivia</option></select>${btn('Create TV room','create()')}<hr><h2>Join on your phone</h2><input id="room" type="text" inputmode="numeric" pattern="[0-9]{4}" autocomplete="off" placeholder="4-digit room code" maxlength="4"><input id="name" placeholder="Your nickname" maxlength="30">${btn('Join game','join()')}</section>`}
-async function create(){let v=await api('create',{game:$('game').value});if(v)save({...v,screen:true})}async function join(){let v=await api('join',{game:$('game').value,code:$('room').value.trim(),name:$('name').value});if(v)save({...v,screen:false})}function save(v){session=v;localStorage.setItem('partySession',JSON.stringify(v));last='';poll()}async function act(a,d={}){if(busy)return;requestEpoch++;busy=true;let v=await api(a,d);busy=false;if(v)show(v)}async function poll(){if(!session||busy||polling)return;let current=session,epoch=requestEpoch;polling=true;let v=await api('state');polling=false;if(v&&session===current&&epoch===requestEpoch&&!busy)show(v)}setInterval(poll,1200);
+
+[hidden]{display:none!important}
+.header-right{align-items:center}
+.header-tool{min-height:34px;border:1px solid #ffffff30;border-radius:8px;background:#292b49;color:var(--ink);font-size:12px;padding:7px 10px;white-space:nowrap}
+.header-tool[aria-pressed="true"]{color:var(--lime);border-color:#b9ff6455}
+.game-menu{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin:20px 0}
+.game-card{padding:0;background:#22243e;color:var(--ink);border:2px solid #ffffff20;overflow:hidden;border-radius:18px;text-align:left;position:relative;display:flex;flex-direction:column;transition:border-color .18s,transform .18s,box-shadow .18s}
+.game-card:hover{transform:translateY(-3px);border-color:#b9ff6490}
+.game-card[aria-pressed="true"]{border-color:var(--lime);box-shadow:0 0 0 3px #b9ff6429}
+.game-card img{aspect-ratio:3/2;max-height:none;object-fit:cover;width:100%;border-radius:0}
+.game-card-copy{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:12px 15px;flex:1;font-size:14px;font-weight:650}
+.game-card[aria-pressed="true"] .game-card-copy{color:var(--lime)}
+.game-card[aria-pressed="true"] .game-card-copy:after{content:"Selected";font-size:10px;text-transform:uppercase;letter-spacing:.07em}
+.home-panel{max-width:970px;margin:20px auto}.home-panel h1{margin-bottom:10px}.home-panel h2{margin-top:0}
+.home-actions{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-top:24px;align-items:start}.home-actions section{margin:0}.home-actions button{width:100%;margin-top:8px}
+.countdown-stage{text-align:center;display:grid;place-items:center;gap:10px;width:100%;padding:26px 0}
+.countdown-number{display:grid;place-items:center;width:clamp(156px,30vw,310px);aspect-ratio:1;border:3px solid var(--lime);border-radius:50%;background:radial-gradient(circle,#b9ff6425,#15162b 70%);font-size:clamp(102px,16vw,210px);font-weight:950;color:var(--lime);line-height:1;box-shadow:0 0 60px #b9ff642a;animation:countPop .85s cubic-bezier(.2,.7,.3,1) both}
+@keyframes countPop{0%{transform:scale(.7);opacity:.15}25%{transform:scale(1.06);opacity:1}100%{transform:scale(1);opacity:1}}
+.next-timer{max-width:540px;width:100%;margin:14px auto;text-align:center;color:var(--muted);font-size:14px}.next-timer .reveal-track{margin-top:8px}
+.recap-card{display:flex;align-items:center;justify-content:space-between;text-align:left;gap:14px;padding:13px;background:#292b49;border-radius:12px}.recap-card strong{overflow-wrap:anywhere}.recap-card small{display:block;color:var(--muted);margin-top:4px}.recap-state{color:var(--lime);font-weight:800;white-space:nowrap}.recap-state.loss{color:#ffc27c}.recap-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,235px),1fr));gap:8px;width:min(100%,1000px);margin:12px auto}
+dialog{width:min(94vw,490px);max-height:85vh;color:var(--ink);background:#20213b;border:1px solid #ffffff40;border-radius:18px;padding:20px;box-shadow:0 18px 80px #0009}dialog::backdrop{background:#090a18cd;backdrop-filter:blur(4px)}
+.dialog-heading{display:flex;align-items:center;justify-content:space-between;gap:10px}.dialog-heading h2{margin:0;font-size:24px}.manage-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}.manage-row strong{overflow-wrap:anywhere}.manage-row small{display:block;color:var(--muted);margin-top:4px}.manage-row button{color:#ffc1b9;background:#522c40;min-height:38px;font-size:13px;padding:8px 11px}
+@media(max-width:540px){.game-menu{gap:10px}.game-card-copy{padding:9px;font-size:11px;display:block}.game-card[aria-pressed="true"] .game-card-copy:after{display:block;margin-top:4px}.home-actions{grid-template-columns:1fr;gap:10px;margin-top:15px}.header-tool{font-size:10px;padding:6px;min-height:31px}.header-right{gap:5px}.header-right .code{font-size:18px}.home-panel h1{margin:24px 0 16px}}
+@media(prefers-reduced-motion:reduce){.countdown-number{animation:none}}
+</style></head><body><main><header><span class="brand">SADHWANI PARTY PACK</span><div class="header-right"><span id="code" class="code"></span><span id="host-indicator" class="host-indicator" hidden>HOST</span><button id="manage" class="header-tool" onclick="openManage()" hidden>Players</button><button id="sound" class="header-tool" onclick="toggleSound()" aria-pressed="false" hidden>Sound off</button></div></header><div id="error"></div><div id="app"></div></main><dialog id="player-dialog" aria-labelledby="manage-title"><div class="dialog-heading"><h2 id="manage-title">Manage players</h2><button class="header-tool" onclick="$('player-dialog').close()">Close</button></div><p class="muted">Disconnected players keep their place until you remove them.</p><div id="manage-list"></div></dialog><script>
+const $=id=>document.getElementById(id), app=$('app');let session=JSON.parse(localStorage.getItem('partySession')||'null'), state, last='', busy=false, polling=false, revealTimer=null, requestEpoch=0, selectedGame="picture", eventCursor=null, countdownPlayed=null, audioContext=null, soundEnabled=false, manageSignature="", audioQueue=0;const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));const btn=(s,a,cl='')=>`<button type="button" class="${cl}" onclick="${a}">${s}</button>`;const title=g=>g==='picture'?'Picture This':'No Repeats';
+async function api(action,data={}){try{let res=await fetch('/api/'+action,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...session,...data})}),v=await res.json();if(v.error){if(action==='state'&&['Room not found','Reconnect using your original browser','You were removed from this room.'].includes(v.error)){home();$('error').textContent=v.error==='You were removed from this room.'?v.error:'That room has ended. Create or join a new room.';return null;}throw Error(v.error);}$('error').textContent='';return v}catch(e){$('error').textContent=e.message;return null}}
+function gameCards(){return ['picture','repeat'].map(g=>`<button class="game-card" type="button" data-game="${g}" aria-label="${title(g)}" aria-pressed="${selectedGame===g}" onclick="chooseGame('${g}')"><img src="/art/${g}.webp" alt="${title(g)}"><span class="game-card-copy">${g==='picture'?'Find the funniest photo':'Outlast everyone without repeats'}</span></button>`).join('')}
+function chooseGame(g){selectedGame=g;document.querySelectorAll('.game-card').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.game===g)))}
+function home(){clearTimeout(revealTimer);requestEpoch++;document.body.classList.remove('tv-mode');delete document.body.dataset.phase;session=null;state=null;last='';eventCursor=null;countdownPlayed=null;soundEnabled=false;$('host-indicator').hidden=true;$('manage').hidden=true;$('sound').hidden=true;if($('player-dialog').open)$('player-dialog').close();localStorage.removeItem('partySession');$('code').textContent='';app.innerHTML=`<div class="home-panel"><h1>Game night.<br>Made ridiculous.</h1><h2>Choose your game</h2><div class="game-menu">${gameCards()}</div><div class="home-actions"><section><h2>Play on the TV</h2><p class="muted">Create a room on the big screen.</p>${btn('Create TV room','create()')}</section><section><h2>Join on your phone</h2><input id="room" type="text" inputmode="numeric" pattern="[0-9]{4}" autocomplete="off" placeholder="4-digit room code" maxlength="4"><input id="name" placeholder="Your nickname" maxlength="30">${btn('Join game','join()')}</section></div></div>`}
+async function create(){soundEnabled=true;unlockSound();let v=await api('create',{game:selectedGame});if(v){eventCursor=0;save({...v,screen:true})}}async function join(){soundEnabled=false;let v=await api('join',{game:selectedGame,code:$('room').value.trim(),name:$('name').value});if(v)save({...v,screen:false})}
+function save(v){session=v;localStorage.setItem('partySession',JSON.stringify(v));last='';poll()}async function act(a,d={}){if(busy)return;requestEpoch++;busy=true;let v=await api(a,d);busy=false;if(v)show(v)}async function poll(){if(!session||busy||polling)return;let current=session,epoch=requestEpoch;polling=true;let v=await api('state');polling=false;if(v&&session===current&&epoch===requestEpoch&&!busy)show(v)}setInterval(poll,1200);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)poll()});
 window.addEventListener('online',poll);
 async function leaveRoom(){if(busy)return;requestEpoch++;busy=true;if(session&&!session.screen)await api('leave');busy=false;home()}
+function unlockSound(){
+ try{const C=window.AudioContext||window.webkitAudioContext;if(!C)return false;if(!audioContext)audioContext=new C();if(audioContext.state==='suspended')audioContext.resume().then(updateSoundButton).catch(()=>{});return true}catch(e){return false}
+}
+function updateSoundButton(){const b=$('sound');if(!b)return;b.hidden=!session;b.textContent=soundEnabled?(audioContext?.state==='running'?'Sound on':'Enable sound'):'Sound off';b.setAttribute('aria-pressed',String(soundEnabled&&audioContext?.state==='running'))}
+function toggleSound(){if(soundEnabled&&audioContext?.state==='running')soundEnabled=false;else{soundEnabled=true;unlockSound()}updateSoundButton()}
+function tone(at,hz,len,type='sine',gain=.09,end=hz){
+ const o=audioContext.createOscillator(),g=audioContext.createGain();o.type=type;o.frequency.setValueAtTime(hz,at);o.frequency.exponentialRampToValueAtTime(end,at+len);g.gain.setValueAtTime(.0001,at);g.gain.exponentialRampToValueAtTime(gain,at+.012);g.gain.exponentialRampToValueAtTime(.0001,at+len);o.connect(g);g.connect(audioContext.destination);o.start(at);o.stop(at+len+.02)
+}
+function sound(kind,variant=0){
+ if(!soundEnabled||audioContext?.state!=='running')return;
+ const t=kind==='join'?Math.max(audioContext.currentTime+.025,audioQueue):audioContext.currentTime+.025;
+ if(kind==='join'){
+  const patterns=[[523,659,784],[392,587,880],[740,554,932],[330,494,659,880],[880,660,440],[262,392,523,1047]];
+  const types=['triangle','sine','triangle','sine','square','triangle'];
+  (patterns[variant%6]||patterns[0]).forEach((n,i)=>tone(t+i*.072,n,.13,types[variant%6],variant===4?.035:.075));audioQueue=t+.41;
+ }else if(kind==='tick'){tone(t,1050,.085,'triangle',.12,680);tone(t,290,.045,'sine',.06)}
+ else if(kind==='kickoff'){[261,330,392,523,659,784].forEach((n,i)=>tone(t+i*.085,n,.28,'triangle',.11));tone(t+.45,1047,.42,'sine',.12);tone(t+.45,523,.42,'triangle',.07)}
+}
+function playStateSounds(s){
+ if(eventCursor===null)eventCursor=s.event_seq||0;
+ else {for(const e of s.events||[])if(e.id>eventCursor){if(e.kind==='join')sound('join',e.variant);else if(e.kind==='kickoff')sound('kickoff');}eventCursor=Math.max(eventCursor,s.event_seq||0)}
+ if(s.phase==='countdown'&&s.countdown!==countdownPlayed){countdownPlayed=s.countdown;sound('tick')}
+ if(s.phase!=='countdown')countdownPlayed=null;
+}
+function openManage(){if(!state||session?.screen||state.me!==state.host)return;manageSignature='';updateManage(state);$('player-dialog').showModal()}
+function updateManage(s){const host=!session?.screen&&s.me===s.host;if(!host){if($('player-dialog').open)$('player-dialog').close();return}const sig=JSON.stringify(Object.entries(s.players).map(([k,v])=>[k,v.name,v.online]));if(sig===manageSignature)return;manageSignature=sig;$('manage-list').innerHTML=Object.entries(s.players).map(([k,v])=>`<div class="manage-row"><div><strong>${esc(v.name)}${k===s.me?' (you)':''}</strong><small>${v.online?'Connected':'Offline (still playing)'}</small></div>${k===s.me?'':btn('Remove',`removePlayer('${k}')`)}</div>`).join('')}
+function removePlayer(k){const v=state?.players[k];if(v&&confirm('Remove '+v.name+' from this room? They will lose their seat.')){ $('player-dialog').close();act('kick',{target:k}) }}
 function answer(v,g){return g==='picture'?`<img src="${esc(v)}" alt="Player submission">`:esc(v)}
 function scheduleReveal(s){
  clearTimeout(revealTimer);
- if(s.phase==='reveal'&&Number.isFinite(s.reveal_next_in_ms)){
-  // Refresh near the shared server boundary as well as on regular heartbeats.
-  revealTimer=setTimeout(poll,Math.max(40,s.reveal_next_in_ms+45));
- }
+ const ms=s.phase==='reveal'?s.reveal_next_in_ms:s.phase==='countdown'?s.countdown_next_in_ms:s.phase==='results'?s.results_next_in_ms:null;
+ if(Number.isFinite(ms))revealTimer=setTimeout(poll,Math.max(40,ms+30));
 }
 function show(s){
- const previous=state;state=s;scheduleReveal(s);
- let signature=JSON.stringify({...s,reveal_next_in_ms:undefined,players:Object.fromEntries(Object.entries(s.players).map(([k,v])=>[k,{...v,seen:0}]))});
+ const previous=state;state=s;scheduleReveal(s);playStateSounds(s);updateSoundButton();updateManage(s);
+ let signature=JSON.stringify({...s,reveal_next_in_ms:undefined,countdown_next_in_ms:undefined,results_next_in_ms:undefined,events:undefined,event_seq:undefined,players:Object.fromEntries(Object.entries(s.players).map(([k,v])=>[k,{...v,seen:0}]))});
  if(signature===last)return;
  const samePrompt=previous&&previous.prompt_id===s.prompt_id&&s.phase==='submit';
  let old=samePrompt?$('textanswer')?.value:undefined,oldfile=samePrompt?$('file')?.files[0]:undefined;last=signature;
@@ -182,7 +234,7 @@ function show(s){
  let tv=Boolean(session.screen),host=s.me===s.host&&!tv,players=s.players, name=k=>esc(players[k]?.name), onlineCount=Object.values(players).filter(p=>p.online).length;
  document.body.classList.toggle('tv-mode',tv);
  document.body.dataset.phase=s.phase;
- $('host-indicator').hidden=!host;
+ $('host-indicator').hidden=!host;$('manage').hidden=!host;
  const prevSubmitted=previous?.prompt_id===s.prompt_id?new Set(previous?.submitted||[]):new Set();
  const fresh=new Set((s.submitted||[]).filter(k=>!prevSubmitted.has(k)));
  const showSubmitted=['submit','reveal','judge'].includes(s.phase);
@@ -204,10 +256,11 @@ function show(s){
    h+=`<h1>Join the party</h1><div class="join-link">Open ${esc(location.host)} on your phone</div><div class="join-code" aria-label="Room code ${s.code}">${s.code}</div><p class="lobby-status">${s.host?'Waiting for '+name(s.host)+' to start':'Waiting for players to join'}</p>`;
   }else{
    h+=`<h1>Join the party</h1>${host?'':'<p>You are in! Keep this page open and wait for the host to start.</p>'}`;
-   if(host)h+=`<section class="start-panel"><h2>Ready to start?</h2><p>${onlineCount>=2?'Start when everyone is in.':'Waiting for at least 2 connected players.'}</p><button class="start-button" onclick="act('start')" ${onlineCount<2?'disabled':''}>Start Game</button></section>`;
+   if(host)h+=`<section class="start-panel"><h2>Ready to start?</h2><p>${Object.keys(players).length>=2?'Start when everyone is in.':'Waiting for at least 2 players.'}</p><button class="start-button" onclick="act('start')" ${Object.keys(players).length<2?'disabled':''}>Start Game</button></section>`;
    else h+=`<section><h2>${s.host?'Waiting for '+name(s.host)+' to start':'Waiting for players'}</h2><p>${s.host?'The host can start the game on their phone.':'The first connected player becomes the host.'}</p></section>`;
   }
  }
+ if(s.phase==='countdown')h+=`<div class="countdown-stage"><h1>Get ready!</h1><div class="countdown-number" role="status" aria-label="${s.countdown} seconds">${s.countdown}</div><p class="muted">Game starts in a moment</p></div>`;
  if(s.phase==='submit'){
   const total=Object.keys(players).length,submitted=s.submitted.length;
   h+=`<h2 class="prompt">${esc(s.prompt)}</h2><section class="progress"><strong>${submitted} / ${total}</strong><span class="muted">Submissions</span><div class="track"><i style="width:${total?submitted/total*100:0}%"></i></div></section>`;
@@ -241,8 +294,9 @@ function show(s){
   }else{
    h+=`<h1>${s.phase==='end'?'Champion!':s.tie?'Everyone survives!':'Survival update'}</h1>`;
    if(s.phase==='end')h+=`<h2>${s.winners.map(name).join(' & ')||'No winner'}</h2>`;
+   else if(s.game==='repeat'){h+=promptContext();if(s.tie)h+='<p>Everyone remaining would have been eliminated, so no lives were lost.</p>';h+=`<div class="recap-list">${Object.keys(players).map(k=>`<div class="recap-card"><div><strong>${name(k)}</strong><small>${esc(s.answers[k]||'No answer')}</small></div><span class="recap-state${s.life_losses.includes(k)?' loss':''}">${players[k].lives===0?'Eliminated':s.life_losses.includes(k)?'-1 life':'Safe'}</span></div>`).join('')}</div>`}
   }
-  if(s.phase==='results')h+=hostActions(btn('Continue',"act('next')"));
+  if(s.phase==='results'){const finalRound=s.game==='picture'?s.round>=10:s.winners.length<=1;h+=`<div class="next-timer">${finalRound?'Final results':'Next round'} in a moment<div class="reveal-track"><i style="--remaining:${Math.max(30,s.results_next_in_ms||0)}ms"></i></div></div>`;}
   else h+=btn('Return home','leaveRoom()');
  }
  let roster=`<section class="players-panel"><div class="players-heading">${s.phase==='lobby'?`${onlineCount} connected player${onlineCount===1?'':'s'}`:'Players'}</div><div class="player-grid">${Object.keys(players).map(k=>playerCard(k,s.phase!=='lobby')).join('')}</div></section>`;
@@ -251,4 +305,4 @@ function show(s){
  if(old&&$('textanswer'))$('textanswer').value=old;
  if(oldfile&&$('file')){let dt=new DataTransfer();dt.items.add(oldfile);$('file').files=dt.files}
 }
-async function upload(){let f=$('file').files[0];if(!f)return;try{let im=await createImageBitmap(f),c=document.createElement('canvas'),scale=Math.min(1,1400/Math.max(im.width,im.height));c.width=im.width*scale;c.height=im.height*scale;c.getContext('2d').drawImage(im,0,0,c.width,c.height);act('submit',{value:c.toDataURL('image/jpeg',.85)})}catch(e){$('error').textContent='Could not read image. Try JPEG or PNG.'}}if(session)poll();else home();</script></body></html>
+async function upload(){let f=$('file').files[0];if(!f)return;try{let im=await createImageBitmap(f),c=document.createElement('canvas'),scale=Math.min(1,1400/Math.max(im.width,im.height));c.width=im.width*scale;c.height=im.height*scale;c.getContext('2d').drawImage(im,0,0,c.width,c.height);act('submit',{value:c.toDataURL('image/jpeg',.85)})}catch(e){$('error').textContent='Could not read image. Try JPEG or PNG.'}}if(session){soundEnabled=Boolean(session.screen);poll()}else home();</script></body></html>
