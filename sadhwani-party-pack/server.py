@@ -15,6 +15,8 @@ MAX_LIVES = 10
 REPEAT_REVEAL_SECONDS = 2
 COUNTDOWN_SECONDS = 3
 RESULTS_SECONDS = 5
+CHARACTERS = ("truck","burger","dumbbell","slot","bookworm","buck","trout")
+CHARACTER_ART = {f'/art/characters/{c}.webp':Path(f'art/characters/{c}.webp').read_bytes() for c in CHARACTERS}
 def token(): return secrets.token_urlsafe(24)
 def room_code():
  # Four numeric digits, including leading zeros. Never reuse an active code.
@@ -178,6 +180,8 @@ class Handler(SimpleHTTPRequestHandler):
   if not head:self.wfile.write(data[start:end+1])
  def handle_asset(self,head=False):
   path=self.path.split('?',1)[0]
+  if path in CHARACTER_ART:
+   self.serve_asset(CHARACTER_ART[path],'image/webp',head,'public, max-age=86400');return True
   if path=='/audio/background.mp3':
    if not MUSIC_BYTES:self.send_error(404);return True
    self.serve_asset(MUSIC_BYTES,'audio/mpeg',head,'public, max-age=86400',True);return True
@@ -209,7 +213,7 @@ class Handler(SimpleHTTPRequestHandler):
     else:
      r=rooms.get(a.get('code','').upper()); assert r,'Room not found'; key=a.get('key'); screen=key==r['screen']; p=next((k for k,v in r['players'].items() if v['secret']==key),None)
      if action=='join':
-      assert r['phase']=='lobby','Game already started; use your original device to reconnect'; assert a.get('game')==r['game'],'Wrong game'; name=a['name'].strip()[:30]; assert name,'Enter a name'; assert not any(v['name'].casefold()==name.casefold() for v in r['players'].values()),'Name already taken'; p=secrets.token_hex(8); secret=token(); r['players'][p]={'secret':secret,'name':name,'score':0,'lives':r['starting_lives'],'seen':time.time()}; elect_host(r); event(r,'join',variant=secrets.randbelow(6),player=p); out={'key':secret,'code':r['code']}
+      assert r['phase']=='lobby','Game already started; use your original device to reconnect'; assert a.get('game')==r['game'],'Wrong game'; name=a['name'].strip()[:30]; assert name,'Enter a name'; assert not any(v['name'].casefold()==name.casefold() for v in r['players'].values()),'Name already taken'; assert len(r['players'])<len(CHARACTERS),'Room is full (7 players maximum)'; p=secrets.token_hex(8); secret=token(); r['players'][p]={'secret':secret,'name':name,'score':0,'lives':r['starting_lives'],'seen':time.time(),'character':None}; elect_host(r); event(r,'join',variant=secrets.randbelow(6),player=p); out={'key':secret,'code':r['code']}
      else:
       assert key not in r['kicked_keys'],'You were removed from this room.'; assert screen or p in r['players'],'Reconnect using your original browser'; tick(r); phase=r['phase'];
       # Elect before refreshing a returning former host, so it cannot
@@ -220,13 +224,20 @@ class Handler(SimpleHTTPRequestHandler):
       elect_host(r)
       host=p is not None and p==r['host']
       if action in ('state','leave'):pass
+      elif action=='choose_character':
+       assert not screen and phase=='lobby','Characters can only be selected in the lobby'
+       choice=a.get('character'); assert isinstance(choice,str) and choice in CHARACTERS,'Choose an available character'
+       current=r['players'][p]['character']
+       assert current is None or current==choice,'Your character is already locked in'
+       assert not any(k!=p and v['character']==choice for k,v in r['players'].items()),'That character has just been taken. Choose another.'
+       r['players'][p]['character']=choice
       elif action=='set_lives':
        assert host and phase=='lobby' and r['game']=='repeat','Only the host may change lives before starting'
        lives=a.get('lives');assert type(lives) is int and MIN_LIVES<=lives<=MAX_LIVES,'Starting lives must be between 1 and 10'
        r['starting_lives']=lives
        for player in r['players'].values():player['lives']=lives
       elif action=='start':
-       assert host and phase=='lobby' and len(r['players'])>=2,'At least two players are needed to start'; r['phase']='countdown';r['countdown_started']=time.monotonic()
+       assert host and phase=='lobby' and len(r['players'])>=2,'At least two players are needed to start'; assert all(v['character'] is not None for v in r['players'].values()),'Everyone must choose a character before starting'; r['phase']='countdown';r['countdown_started']=time.monotonic()
       elif action=='kick':
        target=a.get('target');assert host and target in r['players'] and target!=p,'Only the host can remove another player.'
        kick(r,target)

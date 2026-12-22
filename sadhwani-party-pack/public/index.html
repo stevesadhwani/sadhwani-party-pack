@@ -208,14 +208,123 @@ body[data-phase="reveal"] .photo-slot{width:100%;max-width:1000px;display:flex;j
 @media(min-width:800px){.tv-mode .life-heart{width:30px}.tv-mode .player-grid.repeat-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr))}.tv-mode .photo-sequence .photo-reveal{height:clamp(250px,51vh,650px)}}
 @media(max-width:540px){.life-heart{width:23px}.lives-setting .life-heart{width:31px}.lives-hearts{gap:2px 3px}.photo-sequence .photo-reveal{height:clamp(210px,40vh,430px)}}
 @media(prefers-reduced-motion:reduce){.life-heart.just-lost{animation:none}.life-heart.just-lost::after{display:none}}
+
+/* Character picker: portraits are the labels; only selection and availability are visible. */
+.character-picker{width:min(100%,490px);margin:0 auto;padding:8px 0 12px}
+.character-picker h1{font-size:clamp(32px,8vw,48px);line-height:1.04;margin:14px 0 10px;letter-spacing:-.025em}
+.character-picker p{margin:8px 0 14px}
+.character-availability{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:14px 0 12px;color:var(--muted);font-size:12px;font-weight:750}
+.available-count{background:#b9ff6418;color:var(--lime);padding:5px 12px;border-radius:99px}
+.character-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.character-tile{position:relative;display:grid;place-items:center;aspect-ratio:1.06;min-height:0;min-width:0;padding:8px;background:radial-gradient(ellipse at 50% 25%,#343553,#20213b 85%);border:1.5px solid #4d4e72;border-radius:14px;overflow:hidden;transition:border-color .15s,box-shadow .15s,transform .15s}
+.character-tile:last-child{grid-column:2}
+.character-tile img{width:100%;height:100%;max-height:none;object-fit:contain;border-radius:0;filter:drop-shadow(0 5px 4px #090a164b)}
+.character-tile[aria-pressed="true"]{border-color:var(--lime);box-shadow:0 0 0 1px var(--lime),0 0 18px #b9ff6428}
+.character-tile:not(:disabled):hover{border-color:var(--lime)}
+.character-tile:disabled{opacity:1;background:#171829;border-color:#34354d}
+.character-tile:disabled img{filter:grayscale(1) brightness(.38);opacity:.78}
+.character-tile .taken-label{position:absolute;top:6px;left:6px;display:inline-flex;align-items:center;gap:5px;color:#c2c1d4;font-size:9px;font-weight:850;letter-spacing:.055em;background:#111223cf;border-radius:5px;padding:4px 6px;pointer-events:none}
+.lock-icon{display:inline-block;width:8px;height:7px;background:currentColor;border-radius:2px;position:relative;margin-top:3px}
+.lock-icon:before{content:"";position:absolute;width:5px;height:6px;border:1.5px solid currentColor;border-radius:5px 5px 0 0;left:1.5px;bottom:5px}
+.character-check{position:absolute;right:6px;top:6px;background:var(--lime);border-radius:50%;width:23px;height:23px;display:grid;place-items:center;box-shadow:0 2px 5px #0005;pointer-events:none}
+.character-check:before{content:"";width:10px;height:6px;border-left:2px solid #172018;border-bottom:2px solid #172018;transform:rotate(-45deg) translateY(-1px)}
+.character-confirm{display:grid;gap:9px;margin-top:16px}
+.character-confirm .character-selection-summary{display:flex;align-items:center;gap:12px;padding:8px 12px;border:1px solid #4d4e72;border-radius:12px;background:#252642;min-height:56px}
+.character-selection-summary span:last-child{font-size:13px;color:var(--muted);font-weight:700}
+.character-confirm button{width:100%;font-size:18px;min-height:50px}
+.character-picker .leave-button{margin-top:14px}
+.avatar-frame{display:inline-grid;place-items:center;flex:none;width:48px;height:48px;border-radius:10px;background:#17182c;overflow:hidden;padding:3px;vertical-align:middle}
+.avatar-frame img{width:100%;height:100%;max-height:none;object-fit:contain;border-radius:0;filter:drop-shadow(0 2px 2px #0004)}
+.avatar-frame.empty{position:relative;color:#797995}
+.avatar-frame.empty:before{content:"";width:30%;height:30%;background:currentColor;border-radius:50%;position:absolute;top:16%}
+.avatar-frame.empty:after{content:"";width:52%;height:32%;background:currentColor;border-radius:45% 45% 28% 28%;position:absolute;bottom:15%}
+.player-card{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px;padding:10px 12px;align-items:center}
+.player-identity{display:grid;justify-items:start;gap:4px;align-content:center}
+.player-name{line-height:1.18}
+.player-status{font-size:11px;font-weight:800;color:var(--lime);background:#b9ff6414;border-radius:99px;padding:3px 7px;line-height:1.1}
+.player-status.choosing{color:var(--muted);background:#ffffff0d}
+.player-card.is-choosing{background:#272843}
+.player-card.is-choosing .player-name{color:var(--muted)}
+.player-card.is-host:before{top:10px;bottom:10px}
+.name-with-avatar{display:inline-flex;align-items:center;gap:9px;min-width:0;overflow-wrap:anywhere}
+.name-with-avatar .avatar-frame{width:36px;height:36px;border-radius:7px}
+.manage-row .name-with-avatar{flex:1}
+.author-name .avatar-frame{width:42px;height:42px}
+.winner-person{display:flex;align-items:center;gap:10px}
+.winner-person .avatar-frame{width:54px;height:54px}
+.recap-person{display:flex;align-items:center;gap:8px;min-width:0}
+.recap-person .avatar-frame{width:42px;height:42px}
+.final-winners{display:flex;justify-content:center;flex-wrap:wrap;gap:14px}
+.final-winner{display:flex;flex-direction:column;align-items:center;gap:10px;background:radial-gradient(ellipse at top,#445340,#22243f 75%);border:1px solid #b9ff6480;padding:16px;border-radius:18px;min-width:120px;max-width:240px}
+.final-winner .avatar-frame{width:clamp(100px,16vw,200px);height:clamp(100px,16vw,200px);background:none}
+.final-winner strong{font-size:clamp(18px,3vw,30px);overflow-wrap:anywhere;color:var(--lime)}
+.repeat-reveal{display:flex;align-items:stretch;text-align:left;gap:0}
+.repeat-reveal .reveal-avatar{flex:none;width:clamp(108px,19vw,230px);display:grid;place-items:center;padding:14px;background:#17182c}
+.repeat-reveal .reveal-avatar .avatar-frame{width:100%;height:auto;aspect-ratio:1;background:none}
+.repeat-reveal .reveal-content{display:flex;flex-direction:column;justify-content:center;min-width:0;flex:1;padding:18px}
+.repeat-reveal .reveal-player{font-weight:800;font-size:clamp(18px,2.7vw,30px);overflow-wrap:anywhere}
+.repeat-reveal .repeat-answer{justify-content:flex-start;min-height:0;padding:12px 0 0;text-align:left;color:var(--lime);font-size:clamp(30px,6.5vw,82px)}
+@media(min-width:800px){
+ .tv-mode .player-grid,.tv-mode .player-grid.repeat-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,max(205px,23%)),1fr))}
+ .tv-mode .player-card{grid-template-columns:auto minmax(0,1fr);grid-template-rows:auto auto;gap:5px 10px;padding:12px}
+ .tv-mode .player-card>.avatar-frame{grid-row:1 / span 2;width:clamp(54px,5.5vw,90px);height:clamp(54px,5.5vw,90px)}
+ .tv-mode .player-card>.player-identity{grid-column:2}
+ .tv-mode .player-card>.player-score,.tv-mode .player-card>.lives-hearts{grid-column:2;justify-self:start;max-width:100%}
+ .tv-mode .players-panel{background:transparent;border:0;padding:4px 0 0}
+ .tv-mode .player-card{border:1px solid #ffffff15;background:#242641;min-height:94px}
+ .tv-mode .player-card.is-host{border-color:#b9ff6480}
+ .tv-mode .player-card .life-heart{width:clamp(14px,1.15vw,20px)}
+ .tv-mode .player-card .lives-hearts{padding:4px;gap:2px;background:#17182c}
+ .tv-mode .repeat-reveal .repeat-answer{min-height:0}
+ .tv-mode .repeat-reveal{padding:12px;gap:12px}
+ .tv-mode .repeat-reveal .reveal-avatar{border-radius:12px}
+ .tv-mode .room-stage .lobby-status{margin:4px 0 0}
+}
+@media(max-width:540px){
+ .character-grid{gap:8px}.character-tile{padding:6px;border-radius:12px}
+ .character-picker h1{margin-top:12px}
+ .player-card{gap:8px;padding:9px 10px}
+ .player-card .avatar-frame{width:42px;height:42px}
+ .player-card .life-heart{width:20px}
+ .player-card .lives-hearts{padding:4px;gap:2px}
+ .repeat-reveal .reveal-avatar{width:96px;padding:8px}
+ .repeat-reveal .reveal-content{padding:12px}
+ .repeat-reveal .repeat-answer{font-size:clamp(24px,6vw,35px);padding:8px 0 0;min-height:0}
+}
+@media(max-width:330px){.player-card .life-heart{width:17px}.player-card .avatar-frame{width:35px;height:35px}.character-grid{gap:6px}}
+@media(prefers-reduced-motion:reduce){.character-tile{transition:none}}
+
 </style></head><body><main><header><span class="brand">SADHWANI PARTY PACK</span><div class="header-right"><span id="code" class="code"></span><span id="host-indicator" class="host-indicator" hidden>HOST</span><button id="manage" class="header-tool" onclick="openManage()" hidden>Players</button><button id="music" class="header-tool" onclick="toggleMusic()" aria-pressed="false" hidden>Music off</button><button id="sound" class="header-tool" onclick="toggleSound()" aria-pressed="false" hidden>Sound off</button></div></header><div id="error"></div><div id="app"></div></main><audio id="background-music" src="/audio/background.mp3" preload="none" loop></audio><dialog id="player-dialog" aria-labelledby="manage-title"><div class="dialog-heading"><h2 id="manage-title">Manage players</h2><button class="header-tool" onclick="$('player-dialog').close()">Close</button></div><p class="muted">Disconnected players keep their place until you remove them.</p><div id="manage-list"></div></dialog><script>
-const $=id=>document.getElementById(id), app=$('app');let session=JSON.parse(localStorage.getItem('partySession')||'null'), state, last='', busy=false, polling=false, revealTimer=null, requestEpoch=0, selectedGame="picture", eventCursor=null, countdownPlayed=null, audioContext=null, soundEnabled=false, manageSignature="", audioQueue=0, musicEnabled=false, musicDuckTimer=null, photoClock=null, photoExitTimer=null;const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));const btn=(s,a,cl='')=>`<button type="button" class="${cl}" onclick="${a}">${s}</button>`;const title=g=>g==='picture'?'Picture This':'No Repeats';
+const $=id=>document.getElementById(id), app=$('app');let session=JSON.parse(localStorage.getItem('partySession')||'null'), state, last='', busy=false, polling=false, revealTimer=null, requestEpoch=0, selectedGame="picture", eventCursor=null, countdownPlayed=null, audioContext=null, soundEnabled=false, manageSignature="", audioQueue=0, musicEnabled=false, musicDuckTimer=null, photoClock=null, photoExitTimer=null, pendingCharacter=null;const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));const btn=(s,a,cl='')=>`<button type="button" class="${cl}" onclick="${a}">${s}</button>`;const title=g=>g==='picture'?'Picture This':'No Repeats';
+const characters={truck:'Box truck',burger:'Gemstone burger',dumbbell:'Iron dumbbell',slot:'Slot machine',bookworm:'Bookworm',buck:'Buck',trout:'Rainbow trout'};
+const characterImg=id=>Object.hasOwn(characters,id)?`<img src="/art/characters/${id}.webp" alt="" draggable="false">`:'';
+const avatar=id=>`<span class="avatar-frame${Object.hasOwn(characters,id)?'':' empty'}" aria-hidden="true">${characterImg(id)}</span>`;
+const nameAvatar=(p,name)=>`<span class="name-with-avatar">${avatar(p?.character)}<span>${name??esc(p?.name)}</span></span>`;
+function pickCharacter(id){
+ if(busy||!state||state.phase!=='lobby'||state.players[state.me]?.character||!Object.hasOwn(characters,id)||Object.values(state.players).some(p=>p.character===id))return;
+ pendingCharacter=id;last='';show(state);
+}
+async function confirmCharacter(){
+ if(busy||!pendingCharacter)return;
+ const id=pendingCharacter;const b=$('character-confirm');if(b)b.disabled=true;
+ await act('choose_character',{character:id});
+ if(!state?.players[state.me]?.character){if(b?.isConnected)b.disabled=false;poll()}
+}
+function characterPicker(s){
+ const taken=new Set(Object.values(s.players).map(p=>p.character).filter(Boolean));
+ if(taken.has(pendingCharacter))pendingCharacter=null;
+ return `<div class="character-picker"><h1>Choose your character</h1><p class="muted">Pick an available character.</p><div class="character-availability"><span class="available-count">${Object.keys(characters).length-taken.size} available</span><span>${taken.size} taken</span></div><div class="character-grid">${Object.entries(characters).map(([id,label])=>{
+  const locked=taken.has(id),selected=pendingCharacter===id;
+  return `<button type="button" class="character-tile" aria-label="${esc(label)}${locked?', taken':''}" aria-pressed="${selected}" ${locked?'disabled':''} onclick="pickCharacter('${id}')">${characterImg(id)}${locked?'<span class="taken-label"><i class="lock-icon" aria-hidden="true"></i>TAKEN</span>':selected?'<span class="character-check" aria-hidden="true"></span>':''}</button>`
+ }).join('')}</div><div class="character-confirm">${pendingCharacter?`<div class="character-selection-summary">${avatar(pendingCharacter)}<span>Character selected</span></div>`:''}<button id="character-confirm" type="button" onclick="confirmCharacter()" ${pendingCharacter?'':'disabled'}>Join lobby</button></div>${btn('Leave room','leaveRoom()','secondary leave-button')}</div>`;
+}
+
 async function api(action,data={}){try{let res=await fetch('/api/'+action,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...session,...data})}),v=await res.json();if(v.error){if(action==='state'&&['Room not found','Reconnect using your original browser','You were removed from this room.'].includes(v.error)){home();$('error').textContent=v.error==='You were removed from this room.'?v.error:'That room has ended. Create or join a new room.';return null;}throw Error(v.error);}$('error').textContent='';return v}catch(e){$('error').textContent=e.message;return null}}
 function gameCards(){return ['picture','repeat'].map(g=>`<button class="game-card" type="button" data-game="${g}" aria-label="${title(g)}" aria-pressed="${selectedGame===g}" onclick="chooseGame('${g}')"><img src="/art/${g}.webp" alt="${title(g)}"><span class="game-card-copy">${g==='picture'?'Find the funniest photo':'Outlast everyone without repeats'}</span></button>`).join('')}
 function chooseGame(g){selectedGame=g;document.querySelectorAll('.game-card').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.game===g)))}
-function home(){clearTimeout(revealTimer);clearPhotoClock();stopMusic(true);requestEpoch++;document.body.classList.remove('tv-mode');delete document.body.dataset.phase;session=null;state=null;last='';eventCursor=null;countdownPlayed=null;soundEnabled=false;$('host-indicator').hidden=true;$('manage').hidden=true;$('sound').hidden=true;$('music').hidden=true;if($('player-dialog').open)$('player-dialog').close();localStorage.removeItem('partySession');$('code').textContent='';app.innerHTML=`<div class="home-panel"><h1>Game night.<br>Made ridiculous.</h1><h2>Choose your game</h2><div class="game-menu">${gameCards()}</div><div class="home-actions"><section><h2>Play on the TV</h2><p class="muted">Create a room on the big screen.</p>${btn('Create TV room','create()')}</section><section><h2>Join on your phone</h2><input id="room" type="text" inputmode="numeric" pattern="[0-9]{4}" autocomplete="off" placeholder="4-digit room code" maxlength="4"><input id="name" placeholder="Your nickname" maxlength="30">${btn('Join game','join()')}</section></div></div>`}
+function home(){clearTimeout(revealTimer);clearPhotoClock();stopMusic(true);requestEpoch++;document.body.classList.remove('tv-mode');delete document.body.dataset.phase;session=null;state=null;last='';pendingCharacter=null;eventCursor=null;countdownPlayed=null;soundEnabled=false;$('host-indicator').hidden=true;$('manage').hidden=true;$('sound').hidden=true;$('music').hidden=true;if($('player-dialog').open)$('player-dialog').close();localStorage.removeItem('partySession');$('code').textContent='';app.innerHTML=`<div class="home-panel"><h1>Game night.<br>Made ridiculous.</h1><h2>Choose your game</h2><div class="game-menu">${gameCards()}</div><div class="home-actions"><section><h2>Play on the TV</h2><p class="muted">Create a room on the big screen.</p>${btn('Create TV room','create()')}</section><section><h2>Join on your phone</h2><input id="room" type="text" inputmode="numeric" pattern="[0-9]{4}" autocomplete="off" placeholder="4-digit room code" maxlength="4"><input id="name" placeholder="Your nickname" maxlength="30">${btn('Join game','join()')}</section></div></div>`}
 async function create(){soundEnabled=true;unlockSound();musicEnabled=true;startMusic();let v=await api('create',{game:selectedGame});if(v){eventCursor=0;save({...v,screen:true})}else stopMusic(true)}async function join(){soundEnabled=false;stopMusic(true);let v=await api('join',{game:selectedGame,code:$('room').value.trim(),name:$('name').value});if(v)save({...v,screen:false})}
-function save(v){session=v;localStorage.setItem('partySession',JSON.stringify(v));last='';poll()}async function act(a,d={}){if(busy)return;requestEpoch++;busy=true;let v=await api(a,d);busy=false;if(v)show(v)}async function poll(){if(!session||busy||polling)return;let current=session,epoch=requestEpoch;polling=true;let v=await api('state');polling=false;if(v&&session===current&&epoch===requestEpoch&&!busy)show(v)}setInterval(poll,1200);
+function save(v){pendingCharacter=null;session=v;localStorage.setItem('partySession',JSON.stringify(v));last='';poll()}async function act(a,d={}){if(busy)return;requestEpoch++;busy=true;let v=await api(a,d);busy=false;if(v)show(v)}async function poll(){if(!session||busy||polling)return;let current=session,epoch=requestEpoch;polling=true;let v=await api('state');polling=false;if(v&&session===current&&epoch===requestEpoch&&!busy)show(v)}setInterval(poll,1200);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)poll()});
 window.addEventListener('online',poll);
 async function leaveRoom(){if(busy)return;requestEpoch++;busy=true;if(session&&!session.screen)await api('leave');busy=false;home()}
@@ -269,7 +378,7 @@ function playStateSounds(s){
  if(s.phase!=='countdown')countdownPlayed=null;
 }
 function openManage(){if(!state||session?.screen||state.me!==state.host)return;manageSignature='';updateManage(state);$('player-dialog').showModal()}
-function updateManage(s){const host=!session?.screen&&s.me===s.host;if(!host){if($('player-dialog').open)$('player-dialog').close();return}const sig=JSON.stringify(Object.entries(s.players).map(([k,v])=>[k,v.name,v.online]));if(sig===manageSignature)return;manageSignature=sig;$('manage-list').innerHTML=Object.entries(s.players).map(([k,v])=>`<div class="manage-row"><div><strong>${esc(v.name)}${k===s.me?' (you)':''}</strong><small>${v.online?'Connected':'Offline (still playing)'}</small></div>${k===s.me?'':btn('Remove',`removePlayer('${k}')`)}</div>`).join('')}
+function updateManage(s){const host=!session?.screen&&s.me===s.host;if(!host){if($('player-dialog').open)$('player-dialog').close();return}const sig=JSON.stringify(Object.entries(s.players).map(([k,v])=>[k,v.name,v.online,v.character]));if(sig===manageSignature)return;manageSignature=sig;$('manage-list').innerHTML=Object.entries(s.players).map(([k,v])=>`<div class="manage-row"><div class="name-with-avatar">${avatar(v.character)}<div><strong>${esc(v.name)}${k===s.me?' (you)':''}</strong><small>${v.online?(v.character?'Connected':'Choosing a character'):'Offline (still playing)'}</small></div></div>${k===s.me?'':btn('Remove',`removePlayer('${k}')`)}</div>`).join('')}
 function removePlayer(k){const v=state?.players[k];if(v&&confirm('Remove '+v.name+' from this room? They will lose their seat.')){ $('player-dialog').close();act('kick',{target:k}) }}
 function answer(v,g){return g==='picture'?`<img src="${esc(v)}" alt="Player submission">`:esc(v)}
 // A single persistent photo frame is driven by a local monotonic clock aligned
@@ -335,6 +444,13 @@ function show(s){
  document.body.classList.toggle('tv-mode',tv);
  document.body.dataset.phase=s.phase;
  $('host-indicator').hidden=!host;$('manage').hidden=!host;
+ if(!tv&&s.phase==='lobby'&&!players[s.me]?.character){
+  document.body.dataset.phase='character-selection';
+  app.innerHTML=characterPicker(s);return;
+ }
+ pendingCharacter=null;
+ const readyCount=Object.values(players).filter(p=>p.character).length,choosingCount=Object.keys(players).length-readyCount;
+ const allReady=readyCount>=2&&choosingCount===0;
  const prevSubmitted=previous?.prompt_id===s.prompt_id?new Set(previous?.submitted||[]):new Set();
  const fresh=new Set((s.submitted||[]).filter(k=>!prevSubmitted.has(k)));
  const showSubmitted=['submit','reveal','judge'].includes(s.phase);
@@ -342,23 +458,23 @@ function show(s){
  const hostBadge=k=>k===s.host?'<span class="host-badge">HOST</span>':'';
  const inBadge=k=>showSubmitted&&s.submitted.includes(k)?'<span class="submitted-badge" aria-label="Answer submitted">IN</span>':'';
  const hostActions=(buttons,label='Round controls')=>host?`<div class="host-actions"><div class="control-label">${label}</div><div class="action-row">${buttons}</div></div>`:'';
- const playerIdentity=k=>`<div class="player-identity">${hostBadge(k)}<span class="player-name">${name(k)}</span>${inBadge(k)}${players[k].online?'':'<span class="player-offline">Offline</span>'}</div>`;
+ const playerIdentity=k=>`<div class="player-identity"><span class="player-name">${name(k)}</span>${hostBadge(k)}${s.phase==='lobby'?`<span class="player-status${players[k].character?'':' choosing'}">${players[k].character?'Ready':'Choosing...'}</span>`:inBadge(k)}${players[k].online?'':'<span class="player-offline">Offline</span>'}</div>`;
  const score=k=>s.game==='picture'?`<div class="player-score"><strong>${players[k].score}</strong><small>PTS</small></div>`:hearts(players[k].lives,s.starting_lives,s.phase==='results'&&previous?.phase!=='results'&&s.life_losses.includes(k));
- const playerCard=(k,withScore=true)=>`<div class="player-card${k===s.host?' is-host':''}${showSubmitted&&fresh.has(k)?' submitted-now':''}">${playerIdentity(k)}${withScore?score(k):''}</div>`;
+ const playerCard=(k,withScore=true)=>`<div class="player-card${k===s.host?' is-host':''}${showSubmitted&&fresh.has(k)?' submitted-now':''}${!players[k].character?' is-choosing':''}">${avatar(players[k].character)}${playerIdentity(k)}${withScore?score(k):''}</div>`;
  const promptContext=()=>`<div class="prompt-context">${esc(s.prompt)}</div>`;
- const author=(k,penalized=false)=>`<div class="answer-author"><div class="author-name"><span class="author-label">Player</span><strong>${name(k)}</strong></div>${penalized?'<span class="penalty-badge">LOSES LIFE</span>':''}</div>`;
+ const author=(k,penalized=false)=>`<div class="answer-author"><div class="author-name">${avatar(players[k]?.character)}<strong>${name(k)}</strong></div>${penalized?'<span class="penalty-badge">LOSES LIFE</span>':''}</div>`;
  const repeatCard=k=>`<div class="tile answer-card${s.marked.includes(k)?' penalized':''}"><div class="repeat-answer">${esc(s.answers[k])}</div>${author(k,s.marked.includes(k))}${host?btn(s.marked.includes(k)?'Clear penalty':'Mark as repeat',`act('mark',{target:'${k}'})`,'secondary penalty-control'):''}</div>`;
  const winnerScore=k=>`<div class="winner-score" aria-label="${players[k].score} points, one point gained"><div class="score-digits" aria-hidden="true"><span class="score-before">${Math.max(0,players[k].score-1)}</span><span class="score-after">${players[k].score}</span></div><small>PTS</small><span class="plus-one" aria-hidden="true">+1</span></div>`;
- const winnerCard=k=>`<article class="winner-card"><div class="winner-shot">${answer(s.answers[k],s.game)}</div><div class="winner-caption"><div class="winner-person"><div class="winner-name">${name(k)}</div><div class="winner-votes">${s.counts[k]} ${s.counts[k]===1?'vote':'votes'}</div></div>${winnerScore(k)}</div></article>`;
+ const winnerCard=k=>`<article class="winner-card"><div class="winner-shot">${answer(s.answers[k],s.game)}</div><div class="winner-caption"><div class="winner-person">${avatar(players[k].character)}<div><div class="winner-name">${name(k)}</div><div class="winner-votes">${s.counts[k]} ${s.counts[k]===1?'vote':'votes'}</div></div></div>${winnerScore(k)}</div></article>`;
  const startingLives=s.starting_lives||3;
  const lifeSetting=`<div class="lives-setting"><span class="lives-setting-label">Starting lives per player</span><div class="lives-stepper"><button type="button" aria-label="Decrease starting lives" data-delta="-1" onclick="adjustLives(-1)" ${startingLives<=1?'disabled':''}>−</button><output aria-live="polite">${startingLives}</output><button type="button" aria-label="Increase starting lives" data-delta="1" onclick="adjustLives(1)" ${startingLives>=10?'disabled':''}>+</button></div>${hearts(startingLives,startingLives)}</div>`;
  let h=`<p class="round-label">${s.phase==='lobby'?title(s.game)+' | Lobby':'Round '+s.round+(s.game==='picture'?' / 10':'')}</p>`;
  if(s.phase==='lobby'){
   if(tv){
-   h+=`<h1>Join the party</h1><div class="join-link">Open ${esc(location.host)} on your phone</div><div class="join-code" aria-label="Room code ${s.code}">${s.code}</div><p class="lobby-status">${s.host?'Waiting for '+name(s.host)+' to start':'Waiting for players to join'}</p>${s.game==='repeat'?`<div class="lives-summary">Starting lives ${hearts(startingLives,startingLives)}</div>`:''}`;
+   h+=`<h1>Join the party</h1><div class="join-link">Open ${esc(location.host)} on your phone</div><div class="join-code" aria-label="Room code ${s.code}">${s.code}</div><p class="lobby-status">${readyCount} ready${choosingCount?` · ${choosingCount} choosing a character`:''}</p><p class="muted">${!s.host?'Waiting for players to join':choosingCount?'Waiting for everyone to choose before '+name(s.host)+' starts':'Waiting for '+name(s.host)+' to start'}</p>${s.game==='repeat'?`<div class="lives-summary">Starting lives ${hearts(startingLives,startingLives)}</div>`:''}`;
   }else{
    h+=`<h1>Join the party</h1>${host?'':'<p>You are in! Keep this page open and wait for the host to start.</p>'}`;
-   if(host)h+=`<section class="start-panel"><h2>Ready to start?</h2><p>${Object.keys(players).length>=2?'Start when everyone is in.':'Waiting for at least 2 players.'}</p>${s.game==='repeat'?lifeSetting:''}<button class="start-button" onclick="act('start')" ${Object.keys(players).length<2?'disabled':''}>Start Game</button></section>`;
+   if(host)h+=`<section class="start-panel"><h2>Ready to start?</h2><p>${choosingCount?'Waiting for everyone to choose a character.':readyCount>=2?'Everyone is ready!':'Waiting for at least 2 players.'}</p>${s.game==='repeat'?lifeSetting:''}<button class="start-button" onclick="act('start')" ${!allReady?'disabled':''}>Start Game</button></section>`;
    else h+=`<section><h2>${s.host?'Waiting for '+name(s.host)+' to start':'Waiting for players'}</h2><p>${s.host?'The host can start the game on their phone.':'The first connected player becomes the host.'}</p>${s.game==='repeat'?`<div class="lives-summary">Starting lives ${hearts(startingLives,startingLives)}</div>`:''}</section>`;
   }
  }
@@ -376,7 +492,7 @@ function show(s){
   if(s.game==='picture')h+=`${promptContext()}<div id="photo-slot" class="photo-slot"></div>`;
   else{
    let k=s.order[s.index];
-   h+=`${promptContext()}<div class="reveal-counter"><span>Reveal ${s.index+1} of ${s.order.length}</span><small>Automatic reveals</small></div><div class="reveal-track" aria-hidden="true"><i style="--remaining:${Math.max(30,s.reveal_next_in_ms||0)}ms"></i></div><section class="reveal repeat-reveal"><div class="repeat-answer">${esc(s.answers[k])}</div>${author(k)}</section>`;
+   h+=`${promptContext()}<div class="reveal-counter"><span>Reveal ${s.index+1} of ${s.order.length}</span><small>Automatic reveals</small></div><div class="reveal-track" aria-hidden="true"><i style="--remaining:${Math.max(30,s.reveal_next_in_ms||0)}ms"></i></div><section class="reveal repeat-reveal"><div class="reveal-avatar">${avatar(players[k]?.character)}</div><div class="reveal-content"><div class="reveal-player">${name(k)}</div><div class="repeat-answer">${esc(s.answers[k])}</div></div></section>`;
   }
  }
  if(s.phase==='judge'){
@@ -394,16 +510,16 @@ function show(s){
    h+=`<h1 class="winner-heading">${s.winners.length>1?'Round winners!':s.winners.length===1?'Round winner!':'No round winner'}</h1>${promptContext()}`;
    if(s.winners.length)h+=`<div class="winner-hero${s.winners.length===1?' single':''}${celebrate?' celebrating':''}">${s.winners.map(winnerCard).join('')}</div>`;
    else h+='<p>No votes were cast this round.</p>';
-   if(s.order.length)h+=`<div class="vote-breakdown">${s.order.map(k=>`<div class="vote-summary"><span>${name(k)}</span><strong>${s.counts[k]} ${s.counts[k]===1?'vote':'votes'}</strong></div>`).join('')}</div>`;
+   if(s.order.length)h+=`<div class="vote-breakdown">${s.order.map(k=>`<div class="vote-summary">${nameAvatar(players[k])}<strong>${s.counts[k]} ${s.counts[k]===1?'vote':'votes'}</strong></div>`).join('')}</div>`;
   }else{
    h+=`<h1>${s.phase==='end'?'Champion!':s.tie?'Everyone survives!':'Survival update'}</h1>`;
-   if(s.phase==='end')h+=`<h2>${s.winners.map(name).join(' & ')||'No winner'}</h2>`;
-   else if(s.game==='repeat'){h+=promptContext();if(s.tie)h+='<p>Everyone remaining would have been eliminated, so no lives were lost.</p>';h+=`<div class="recap-list">${Object.keys(players).map(k=>`<div class="recap-card"><div><strong>${name(k)}</strong><small>${esc(s.answers[k]||'No answer')}</small></div><span class="recap-state${s.life_losses.includes(k)?' loss':''}">${players[k].lives===0?'Eliminated':s.life_losses.includes(k)?'-1 life':'Safe'}</span></div>`).join('')}</div>`}
+   if(s.phase==='end')h+=`<div class="final-winners">${s.winners.length?s.winners.map(k=>`<div class="final-winner">${avatar(players[k]?.character)}<strong>${name(k)}</strong></div>`).join(''):'No winner'}</div>`;
+   else if(s.game==='repeat'){h+=promptContext();if(s.tie)h+='<p>Everyone remaining would have been eliminated, so no lives were lost.</p>';h+=`<div class="recap-list">${Object.keys(players).map(k=>`<div class="recap-card"><div class="recap-person">${avatar(players[k].character)}<div><strong>${name(k)}</strong><small>${esc(s.answers[k]||'No answer')}</small></div></div><span class="recap-state${s.life_losses.includes(k)?' loss':''}">${players[k].lives===0?'Eliminated':s.life_losses.includes(k)?'-1 life':'Safe'}</span></div>`).join('')}</div>`}
   }
   if(s.phase==='results'){const finalRound=s.game==='picture'?s.round>=10:s.winners.length<=1;h+=`<div class="next-timer">${finalRound?'Final results':'Next round'} in a moment<div class="reveal-track"><i style="--remaining:${Math.max(30,s.results_next_in_ms||0)}ms"></i></div></div>`;}
   else h+=btn('Return home','leaveRoom()');
  }
- let roster=`<section class="players-panel"><div class="players-heading">${s.phase==='lobby'?`${onlineCount} connected player${onlineCount===1?'':'s'}`:'Players'}</div><div class="player-grid${s.game==='repeat'?' repeat-grid':''}">${Object.keys(players).map(k=>playerCard(k,s.phase!=='lobby'||s.game==='repeat')).join('')}</div></section>`;
+ let roster=`<section class="players-panel"><div class="players-heading">${s.phase==='lobby'?`Players · ${readyCount} / ${Object.keys(players).length} ready`:'Players'}</div><div class="player-grid${s.game==='repeat'?' repeat-grid':''}">${Object.keys(players).map(k=>playerCard(k,s.phase!=='lobby')).join('')}</div></section>`;
  if(s.phase==='lobby'&&!Object.keys(players).length)roster='';
  app.innerHTML=`<div class="room-stage">${h}</div><div class="room-footer">${roster}${btn('Leave room','leaveRoom()','secondary leave-button')}</div>`;
  if(photoPhase)renderPhotoFrame();
