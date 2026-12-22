@@ -172,6 +172,12 @@ async function run(s,screen=true){ctx.snap=s;ctx.isTV=screen;vm.runInContext('se
  assert(!h.includes('Number of hands'));assert(h.includes('Start blackjack'));assert(!h.includes('Guest 1'));
  const b={hand_id:'bj1',version:1,seats:Object.fromEntries(Object.keys(tablePlayers).map(k=>[k,{chips:1000,status:'pending',hands:[]}])),turn:null,turn_hand:0,dealer:[],dealer_total:null,dealer_hidden:false,moves:[],ready_count:0,bet_count:0,min_bet:10,bet_step:10};
  const privateB={...b,seats:{seat0:b.seats.seat0}};
+ h=await run({...bjBase,phase:'bj_bet',blackjack:{...b,next_in_ms:15000,seats:{...b.seats,seat0:{chips:640,status:'ready',hands:[{cards:[],bet:360}]}}}});
+ assert(h.includes('>15s</span>'));
+ assert(h.includes('aria-label="Bet 360 chips"'));
+ assert(h.includes('bj-wager-chip chip-250'));assert(h.includes('bj-wager-chip chip-100'));assert(h.includes('bj-wager-chip chip-10'));
+ assert(h.includes('bj-balance-value">640 <small>chips'));
+ assert(!h.includes('bj-turn-arrow'));assert(!h.includes('Total bet'));
  h=await run({...bjBase,phase:'bj_bet',me:'seat0',blackjack:privateB},false);
  assert(h.includes('class="bj-mobile-table"'));assert(!h.includes('bj-mobile-panel'));assert(h.includes('class="bj-bet-spot"'));assert(h.includes('class="chip-50" aria-label="Bet 50 chips" aria-pressed="true"'));assert(h.includes('Place your bet'));assert(h.includes('placeBjBet(bjDraftAmount)'));assert(h.includes('>Bet</button>'));assert(h.includes('bj-bet-countdown'));assert(h.includes('Sit out'));assert(!h.includes('Guest 1'));
  vm.runInContext('adjustBjBet(100,true)',ctx);assert(nodes.app.innerHTML.includes('>100</output>'));
@@ -180,13 +186,21 @@ async function run(s,screen=true){ctx.snap=s;ctx.isTV=screen;vm.runInContext('se
  h=await run({...bjBase,phase:'bj_play',blackjack:playing});
  // TV cards lead the transparent seat; identity is the last child.
  const activeTVSeat=h.match(/<article class="bj-seat active" data-seat="seat0">([\s\S]*?)<\/article>/)[1];
- assert(activeTVSeat.indexOf('bj-seat-hands')<activeTVSeat.indexOf('bj-seat-finances'));
- assert(activeTVSeat.indexOf('bj-seat-finances')<activeTVSeat.indexOf('bj-seat-identity'));
+ assert(activeTVSeat.indexOf('bj-wager')<activeTVSeat.indexOf('bj-cards'));
+ assert(activeTVSeat.indexOf('bj-cards')<activeTVSeat.indexOf('bj-seat-identity'));
+ assert(activeTVSeat.includes('bj-wager-chip chip-50'));assert(activeTVSeat.includes('bj-turn-arrow'));
+ assert(!activeTVSeat.includes('950 chips'));assert(!activeTVSeat.includes('bj-seat-finances'));
  assert(activeTVSeat.endsWith('Guest 0</strong></div>'));
  // The positioned seat layer must be exactly the art height in Chromium.
  assert(/\.bj-table-arc \.bj-seats\{[^}]*height:100%[^}]*align-self:stretch/.test(html));
  assert(/\.bj-table-arc \.bj-seat\.empty\{[^}]*border:0[^}]*background:transparent[^}]*box-shadow:none/.test(html));
- assert.equal((h.match(/data-seat=/g)||[]).length,5);assert.equal((h.match(/Total bet 50/g)||[]).length,5);assert(h.includes('bj-card back'));assert(h.includes('Guest 4'));assert(h.includes('YOUR TURN'));assert(!h.includes('bjMove('));
+ assert.equal((h.match(/data-seat=/g)||[]).length,5);
+ assert.equal((h.match(/class="bj-wager"/g)||[]).length,5);
+ assert.equal((h.match(/class="bj-turn-arrow"/g)||[]).length,1);
+ assert.equal((h.match(/class="bj-balance-value">950 /g)||[]).length,5);
+ assert(h.indexOf('bj-tv-balances')>h.lastIndexOf('</article>'));
+ assert(!h.includes('Total bet'));assert(!h.includes('YOUR TURN'));assert(!h.includes('’s turn'));
+ assert(h.includes('bj-card back'));assert(h.includes('Guest 4'));assert(!h.includes('bjMove('));
  h=await run({...bjBase,phase:'bj_play',me:'seat0',blackjack:{...playing,seats:{seat0:hands.seat0},moves:['hit','stand','double','split']}},false);
  assert(h.includes('bj-play-actions'));assert(h.includes('6 of diamonds'));assert(h.includes('Face-down card'));assert(h.includes('Your hand'));assert(!h.includes('bj-mobile-panel'));assert(h.includes('Your turn'));assert(h.includes("bjMove('hit')"));assert(h.includes("bjMove('split')"));assert(h.includes('8 of spades'));assert(!h.includes('K of spades'));assert(!h.includes('Guest 4'));
  const splitSeat={chips:850,status:'playing',hands:[{cards:['8S','3H','KC'],bet:100,total:21,status:'stood',soft:false},{cards:['8H','2D'],bet:50,total:10,status:'playing',soft:false}]};

@@ -591,9 +591,14 @@ class GameTests(unittest.TestCase):
     def test_blackjack_timeout_bust_immediate_and_continuous(self):
         tv,players=self.room('blackjack',2)
         s=self.start(tv,players);ids=self.player_ids(players);hid=s['blackjack']['hand_id']
-        self.assertGreater(s['blackjack']['next_in_ms'],9000)
+        self.assertEqual(server.BJ.BET_SECONDS,15)
+        self.assertGreater(s['blackjack']['next_in_ms'],14000)
+        self.assertLessEqual(s['blackjack']['next_in_ms'],15000)
         self.bj_shoe(tv,['10S','8D','9H','9C','KS'])
         self.request('bj_bet',players[0],amount=50,hand_id=hid)
+        before_timeout=self.bj_forward(tv,12)
+        self.assertEqual(before_timeout['phase'],'bj_bet')
+        self.assertEqual(before_timeout['blackjack']['seats'][ids[1]]['status'],'pending')
         s=self.bj_forward(tv,server.BJ.BET_SECONDS+.1)
         self.assertEqual(s['phase'],'bj_deal')
         self.assertEqual(s['blackjack']['seats'][ids[1]]['status'],'sitting')
