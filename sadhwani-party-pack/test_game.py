@@ -625,7 +625,7 @@ class GameTests(unittest.TestCase):
     def test_assets_and_prompts(self):
         for game in ('picture', 'answer', 'repeat'):
             self.assertGreaterEqual(len(set(server.BANK[game])), 2000)
-        for path in ['/art/answer.webp','/art/answer-host.webp','/art/picture-host.webp','/art/party-night.webp','/art/blackjack.webp','/art/blackjack-mobile.webp'] + list(server.CHARACTER_ART):
+        for path in ['/art/answer.webp','/art/answer-host.webp','/art/picture-host.webp','/art/party-night.webp','/art/blackjack.webp','/art/blackjack-tv-curve.webp','/art/blackjack-mobile.webp'] + list(server.CHARACTER_ART):
             with urlopen(self.base + path, timeout=3) as r:
                 self.assertEqual(r.headers['Content-Type'], 'image/webp')
                 self.assertGreater(len(r.read()), 1000)

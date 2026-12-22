@@ -148,7 +148,24 @@ async function run(s,screen=true){ctx.snap=s;ctx.isTV=screen;vm.runInContext('se
  const tablePlayers=Object.fromEntries(Array.from({length:5},(_,i)=>['seat'+i,{name:'Guest '+i,character:Object.keys({truck:1,burger:1,dumbbell:1,slot:1,bookworm:1,buck:1,trout:1,bette:1,mole:1})[i],online:true}]));
  const bjBase={...base,game:'blackjack',players:tablePlayers,host:'seat0',total_rounds:null,max_players:5,round:3,blackjack:null,prompt_id:null};
  h=await run({...bjBase,phase:'lobby'});
- assert.equal((h.match(/data-seat=/g)||[]).length,5);assert(h.includes('Bette’s Blackjack'));assert(h.includes('ROOM')===false);assert(h.includes('1234'));assert(h.includes('bj-table-arc'));assert(h.includes('--seat-drop:1.000'));assert(h.includes('--seat-angle:7.00deg'));
+ assert.equal((h.match(/data-seat=/g)||[]).length,5);assert(h.includes('Bette’s Blackjack'));assert(h.includes('ROOM')===false);assert(h.includes('1234'));assert(h.includes('bj-table-arc'));assert(h.includes('--seat-x:18.00%'));assert(h.includes('--seat-x:50.00%'));assert(h.includes('--seat-y:85.50%'));assert(h.includes('--seat-x:82.00%'));
+ // All seat counts use the same table ellipse: shoulders higher than the middle,
+ // symmetric geometry, and no synthetic extra table around the player cards.
+ for(let count=1;count<=5;count++){
+  const markup=vm.runInContext('bjArcSeats(Array('+count+').fill("seat"))',ctx);
+  const coords=[...markup.matchAll(/--seat-x:([\d.]+)%;--seat-y:([\d.]+)%;--seat-width:([\d.]+)%;--seat-angle:([-\d.]+)deg/g)].map(m=>m.slice(1).map(Number));
+  assert.equal(coords.length,count);
+  for(let j=0;j<count;j++){
+   const [x,y,width,angle]=coords[j], opposite=coords[count-j-1];
+   assert(Math.abs(x+opposite[0]-100)<.02);
+   assert(Math.abs(y-opposite[1])<.02);
+   assert(Math.abs(angle+opposite[3])<.02);
+   assert(x-width/2>0 && x+width/2<100);
+   assert(y>65 && y<93);
+  }
+  if(count>2)assert(coords[Math.floor(count/2)][1]>coords[0][1]);
+  if(count===2)assert(coords[1][0]-coords[0][0]>35);
+ }
  h=await run({...bjBase,phase:'lobby',players:{seat0:tablePlayers.seat0}});assert.equal((h.match(/aria-label="Open seat"/g)||[]).length,4);
  h=await run({...bjBase,phase:'lobby',me:'seat0'},false);
  assert(!h.includes('Number of hands'));assert(h.includes('Start blackjack'));assert(!h.includes('Guest 1'));
