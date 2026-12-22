@@ -65,29 +65,49 @@ async function run(s,screen=true){ctx.snap=s;ctx.isTV=screen;vm.runInContext('se
  assert(h.includes('No exact match'));assert.equal(soundStarts.at(-1).name,'good-answer');
  n=soundStarts.length;await run({...repeat,index:2,answers:{c:'Mexico'},reveal_elapsed_ms:8100,reveal_next_in_ms:3900,reveal_reaction:'good-answer',me:'a'},false);
  assert.equal(soundStarts.length,n);
- // The TV's persistent photo clock, not a second polling clock, drives
- // both the visible frame and its once-only entrance sound.
- const photo={...base,game:'picture',phase:'reveal',prompt_id:'photo-round',order:['a','b','c'],submitted:['a','b','c'],photo_assets:{a:'/media/first',b:'/media/second',c:'/media/third'},reveal_interval_ms:4000};
+ // Picture This now uses a narrated introduction and voting announcement,
+ // followed by a persistent one-photo clock with authors and locked counts.
+ const photo={...base,game:'picture',phase:'answer_reveal',prompt_id:'photo-round',order:['a','b','c'],submitted:['a','b','c'],voted:['a','b','c'],photo_assets:{a:'/media/first',b:'/media/second',c:'/media/third'},photo_reveals:{a:{votes:0,reaction:'bad-answer1'},b:{votes:2,reaction:'good-answer'},c:{votes:1,reaction:null}},reveal_interval_ms:4000};
  n=soundStarts.length;
- h=await run({...photo,index:-1,reveal_elapsed_ms:-1500,reveal_next_in_ms:1500});
- assert(h.includes('photo-slot'));assert.equal(soundStarts.length,n);
- time+=1501;vm.runInContext('renderPhotoFrame()',ctx);await drain();
- assert.equal(soundStarts.length,n+1);assert.equal(soundStarts.at(-1).name,'woosh-small');
+ h=await run({...photo,phase:'host_intro',prompt_id:null});
+ assert(h.includes('picture-host-sprite'));assert(h.includes('Picture This'));
+ assert.deepEqual(soundStarts.slice(n).map(x=>x.name),['woosh-big','picture-this-intro']);
+ h=await run({...photo,phase:'vote_intro',vote_cue:'picture-this-time2vote'});
+ assert(h.includes('Time to vote!'));assert.equal(soundStarts.at(-1).name,'picture-this-time2vote');
+ h=await run({...photo,phase:'judge',answers:photo.photo_assets,voted:[]});
+ assert(h.includes('/media/first'));assert(!h.includes('answer-reveal-footer'));
+ h=await run({...photo,phase:'revealing_answers'});assert(h.includes('Revealing photos...'));assert(h.includes(base.prompt));
+ n=soundStarts.length;
+ h=await run({...photo,index:0,answers:{a:'/media/first'},reveal_elapsed_ms:0,reveal_next_in_ms:4000});
+ assert(h.includes('photo-slot'));assert.equal(soundStarts.length,n+2);
+ assert.deepEqual(soundStarts.slice(n).map(x=>x.name),['woosh-small','bad-answer1']);
  assert(vm.runInContext("photoClock.node.innerHTML.includes('cinematic-answer cinematic-photo arriving')",ctx));
  assert(vm.runInContext("photoClock.node.innerHTML.includes('Photo 1 of 3')",ctx));
+ assert(vm.runInContext("photoClock.node.innerHTML.includes('<strong>0</strong>')",ctx));
+ assert(vm.runInContext("photoClock.node.innerHTML.includes('Steven')",ctx));
  assert(!vm.runInContext("photoClock.node.innerHTML.includes('reveal-track')",ctx));
  assert.equal(vm.runInContext("photoClock.node.frame.firstChild.src",ctx),'/media/first');
  n=soundStarts.length;
  await run({...photo,index:0,answers:{a:'/media/first'},reveal_elapsed_ms:3,reveal_next_in_ms:3997});
  assert.equal(soundStarts.length,n);
  time+=3999;vm.runInContext('renderPhotoFrame()',ctx);await drain();
- assert.equal(soundStarts.length,n+1);assert.equal(vm.runInContext("photoClock.node.frame.firstChild.src",ctx),'/media/second');
+ assert.equal(soundStarts.length,n);assert.equal(vm.runInContext("photoClock.node.frame.firstChild.src",ctx),'/media/first');
+ time+=1;vm.runInContext('renderPhotoFrame()',ctx);await drain();
+ assert.deepEqual(soundStarts.slice(n).map(x=>x.name),['woosh-small','good-answer']);
+ assert.equal(vm.runInContext("photoClock.node.frame.firstChild.src",ctx),'/media/second');
+ assert(vm.runInContext("photoClock.node.innerHTML.includes('<strong>2</strong>')",ctx));
  assert.equal(vm.runInContext("photoClock.node.frame.children.length",ctx),1);
  n=soundStarts.length;
- await run({...photo,phase:'results',winners:['b'],order:['a','b','c'],answers:photo.photo_assets,counts:{a:0,b:2,c:1},results_elapsed_ms:0,results_next_in_ms:5000});
- assert.equal(soundStarts.length,n+1);assert.equal(soundStarts.at(-1).name,'good-answer');
- await run({...photo,phase:'results',winners:['b'],order:['a','b','c'],answers:photo.photo_assets,counts:{a:0,b:2,c:1},results_elapsed_ms:250,results_next_in_ms:4750});
+ time+=4000;vm.runInContext('renderPhotoFrame()',ctx);await drain();
+ assert.deepEqual(soundStarts.slice(n).map(x=>x.name),['woosh-small']);
+ assert.equal(vm.runInContext("photoClock.node.frame.firstChild.src",ctx),'/media/third');
+ time+=4000;n=soundStarts.length;
+ await run({...photo,phase:'results',winners:['b'],answers:photo.photo_assets,counts:{a:0,b:2,c:1},winner_cue:'photo-nextround1',results_elapsed_ms:0,results_next_in_ms:5890});
+ assert.equal(soundStarts.length,n+1);assert.equal(soundStarts.at(-1).name,'photo-nextround1');
+ await run({...photo,phase:'results',winners:['b'],answers:photo.photo_assets,counts:{a:0,b:2,c:1},winner_cue:'photo-nextround1',results_elapsed_ms:250,results_next_in_ms:5640});
  assert.equal(soundStarts.length,n+1);
+ h=await run({...photo,phase:'end',winners:['b'],champion_cue:'winner-photo',champion_elapsed_ms:0});
+ assert(h.includes('Champion!'));assert.equal(soundStarts.at(-1).name,'winner-photo');
  h=await run({...base,phase:'lobby',me:'a',players:{...p,a:{...p.a,character:null}}},false);
  assert(h.includes('Tap a character to join the lobby.'));assert(!h.includes('>Join lobby</button>'));assert(h.includes("pickCharacter('truck')"));assert(h.includes('taken'));
  // Both voting-game lobbies have host-only round controls and shared round counts.

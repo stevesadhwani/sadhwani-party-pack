@@ -12,7 +12,6 @@ ANSWER_REVEAL_SECONDS = 4
 PHOTO_REVEAL_SECONDS = ANSWER_REVEAL_SECONDS
 REVEAL_REACTION_DELAY_SECONDS = 1
 VOTING_GAMES = frozenset(("picture","answer"))
-PHOTO_PREPARE_SECONDS = 1.5
 DEFAULT_ROUNDS = 5
 MIN_ROUNDS = 1
 MAX_ROUNDS = 20
@@ -36,6 +35,7 @@ TIMED_ANSWER_STAGES = {
 VOTE_CUES = ('time-to-vote',) + tuple(f'time-to-vote-{n}' for n in range(2,6))
 WINNER_CUES = tuple(f'good-round-{n}' for n in range(1,6))
 CHAMPION_CUES = tuple(f'winner-{n}' for n in range(1,6))
+PHOTO_ROUND_CUES = tuple(f'photo-nextround{n}' for n in range(1,5))
 def next_cue(r,kind,cues):
  # Advance only when the cue is used, and retain the cursor through rematches.
  cursors=r.setdefault('cue_cursors',{})
@@ -43,10 +43,12 @@ def next_cue(r,kind,cues):
  cursors[kind]=(index+1)%len(cues)
  return cues[index]
 def stage_duration(r):
+ if r['phase']=='host_intro' and r['game']=='picture':
+  return AUDIO_LEAD_SECONDS+CUE_SECONDS['woosh-big']+CUE_SECONDS['picture-this-intro']+2
  if r['phase']=='vote_intro':
   return AUDIO_LEAD_SECONDS+CUE_SECONDS[r['vote_cue']]+1
  return TIMED_ANSWER_STAGES[r['phase']]
-HOST_ART = Path('art/answer-host.webp').read_bytes()
+HOST_ART = {f'/art/{name}.webp':Path(f'art/{name}.webp').read_bytes() for name in ('answer-host','picture-host')}
 AUDIO_CUES = {f'/audio/cues/{name}.mp3':Path(f'audio/cues/{name}.mp3').read_bytes() for name in CUE_SECONDS}
 CHARACTERS = ("truck","burger","dumbbell","slot","bookworm","buck","trout","bette","mole")
 CHARACTER_ART = {f'/art/characters/{c}.webp':Path(f'art/characters/{c}.webp').read_bytes() for c in CHARACTERS}
@@ -84,17 +86,15 @@ def answer_stage(r,phase):
  r['phase']=phase;r['stage_started']=time.monotonic()
 def reveal(r):
  r['order']=list(r['answers']); random.shuffle(r['order']); r['index']=0
- if r['game']=='answer':
-  # Good Answer! shows anonymous cards during voting, then authors and counts after voting is locked.
-  r['vote_cue']=next_cue(r,'vote',VOTE_CUES)
+ if r['game'] in VOTING_GAMES:
+  # Both voting games announce voting, then reveal the entries with their counts after votes are locked.
+  r['vote_cue']='picture-this-time2vote' if r['game']=='picture' else next_cue(r,'vote',VOTE_CUES)
   answer_stage(r,'vote_intro')
   return
  r['phase']='reveal' if r['order'] else 'judge'
  if r['order']:
-  # Preload pictures before the first four-second slot starts.
-  prep=PHOTO_PREPARE_SECONDS if r['game']=='picture' else 0
-  r['reveal_started']=time.monotonic()+prep
-  r['index']=-1 if prep else 0
+  r['reveal_started']=time.monotonic()
+  r['index']=0
  if r['game']=='repeat':refresh_marks(r)
 def refresh_marks(r):
  groups={}
@@ -112,8 +112,8 @@ def end_game(r):
   high=max((v['score'] for v in r['players'].values()),default=0)
   r['winners']=[k for k,v in r['players'].items() if v['score']==high]
  else:r['winners']=[k for k,v in r['players'].items() if v['lives']>0]
- if r['game']=='answer' and new_end and r['winners']:
-  r['champion_cue']=secrets.choice(CHAMPION_CUES);r['champion_started']=time.monotonic()
+ if r['game'] in VOTING_GAMES and new_end and r['winners']:
+  r['champion_cue']='winner-photo' if r['game']=='picture' else secrets.choice(CHAMPION_CUES);r['champion_started']=time.monotonic()
  if not r['winners']:r.pop('champion_cue',None);r.pop('champion_started',None)
 def next_round(r):
  done=len(r['players'])<2 or (r['round']>=r['total_rounds'] if r['game'] in VOTING_GAMES else sum(v['lives']>0 for v in r['players'].values())<=1)
@@ -121,11 +121,11 @@ def next_round(r):
  else:r['round']+=1;prompt(r)
 def results_duration(r):
  cue=r.get('winner_cue')
- return AUDIO_LEAD_SECONDS + CUE_SECONDS[cue] + 2 if r['game']=='answer' and cue else RESULTS_SECONDS
+ return AUDIO_LEAD_SECONDS + CUE_SECONDS[cue] + 2 if r['game'] in VOTING_GAMES and cue else RESULTS_SECONDS
 def tick(r):
  now=time.monotonic()
  if r['phase']=='countdown' and now>=r['countdown_started']+COUNTDOWN_SECONDS:
-  if r['game']=='answer':answer_stage(r,'host_intro')
+  if r['game'] in VOTING_GAMES:answer_stage(r,'host_intro')
   else:prompt(r);event(r,'kickoff')
  elif r['phase'] in TIMED_ANSWER_STAGES and now>=r['stage_started']+stage_duration(r):
   phase=r['phase']
@@ -179,10 +179,12 @@ def count_votes(r):
  for p in r['votes'].values():
   if p in counts:counts[p]+=1
  return counts
+def vote_reaction(count,top):
+ return 'bad-answer1' if count==0 else 'good-answer' if count==top else None
 def close_voting(r,early=False):
- if r['game']=='answer':
+ if r['game'] in VOTING_GAMES:
   r['closed_early']=early
-  answer_stage(r,'votes_in')
+  answer_stage(r,'revealing_answers' if r['game']=='picture' else 'votes_in')
  else:finish(r)
 def finish(r):
  if r['game'] in VOTING_GAMES:
@@ -191,7 +193,8 @@ def finish(r):
   r['winners']=[p for p,v in counts.items() if top_votes>0 and v==top_votes]
   for p in r['winners']: r['players'][p]['score']+=1
   r['counts']=counts
-  if r['game']=='answer' and r['winners']:r['winner_cue']=next_cue(r,'round_winner',WINNER_CUES)
+  if r['game']=='picture':r['winner_cue']=next_cue(r,'photo_round',PHOTO_ROUND_CUES)
+  elif r['winners']:r['winner_cue']=next_cue(r,'round_winner',WINNER_CUES)
  else:
   alive=[p for p,v in r['players'].items() if v['lives']>0]; marked=set(r['marked']); eliminated=[p for p in alive if p in marked and r['players'][p]['lives']==1]
   r['tie']=len(eliminated)==len(alive)
@@ -244,15 +247,19 @@ def view(r,p):
    counts=count_votes(r);count=counts.get(visible[0],0) if visible else 0
    d['revealed_vote_count']=count
    if visible:
-    d['reveal_reaction']='bad-answer1' if count==0 else 'good-answer' if count==max(counts.values(),default=0) else None
+    d['reveal_reaction']=vote_reaction(count,max(counts.values(),default=0))
     d['reveal_reaction_delay_ms']=round(REVEAL_REACTION_DELAY_SECONDS*1000)
   if r['game']=='repeat' and visible:
    d['reveal_reaction']='bad-answer1' if visible[0] in r['marked'] else 'good-answer'
    d['reveal_reaction_delay_ms']=round(REVEAL_REACTION_DELAY_SECONDS*1000)
-  if r['game']=='picture':
-   d['photo_assets']={k:photo_url(r,k) for k in r['order']}
  else:
   visible=r['order'] if r['phase'] in ('judge','results','end') else []
+ # Preload after voting is locked; the picture clock consumes these results
+ # one at a time without depending on a polling response for every frame.
+ if r['game']=='picture' and r['phase'] in ('revealing_answers','answer_reveal'):
+  counts=count_votes(r);top=max(counts.values(),default=0)
+  d['photo_assets']={k:photo_url(r,k) for k in r['order']}
+  d['photo_reveals']={k:{'votes':counts[k],'reaction':vote_reaction(counts[k],top)} for k in r['order']}
  d['answers']={k:(photo_url(r,k) if r['game']=='picture' else r['answers'][k]) for k in visible if k in r['answers']}; return d
 def photo_url(r,k):
  # Random prompt/player IDs are capability URLs; no submissions are exposed before revelation.
@@ -287,8 +294,8 @@ class Handler(SimpleHTTPRequestHandler):
   if not head:self.wfile.write(data[start:end+1])
  def handle_asset(self,head=False):
   path=self.path.split('?',1)[0]
-  if path=='/art/answer-host.webp':
-   self.serve_asset(HOST_ART,'image/webp',head,'public, max-age=86400');return True
+  if path in HOST_ART:
+   self.serve_asset(HOST_ART[path],'image/webp',head,'public, max-age=86400');return True
   if path in AUDIO_CUES:
    self.serve_asset(AUDIO_CUES[path],'audio/mpeg',head,'public, max-age=86400',True);return True
   if path in CHARACTER_ART:
@@ -301,7 +308,7 @@ class Handler(SimpleHTTPRequestHandler):
    _,_,code,prompt_id,player=path.split('/')
    with lock:
     r=rooms.get(code)
-    if not r or r['game']!='picture' or r.get('prompt_id')!=prompt_id or r['phase'] not in ('reveal','judge','results','end'):raise ValueError()
+    if not r or r['game']!='picture' or r.get('prompt_id')!=prompt_id or r['phase'] not in ('judge','revealing_answers','answer_reveal','results','end'):raise ValueError()
     value=r['answers'][player]
     kind,encoded=value.split(',',1);kind=kind.removeprefix('data:').removesuffix(';base64')
    if kind not in ('image/jpeg','image/png','image/webp'):raise ValueError()
