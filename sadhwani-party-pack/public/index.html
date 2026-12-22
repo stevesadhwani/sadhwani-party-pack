@@ -180,13 +180,39 @@ dialog{width:min(94vw,490px);max-height:85vh;color:var(--ink);background:#20213b
 .dialog-heading{display:flex;align-items:center;justify-content:space-between;gap:10px}.dialog-heading h2{margin:0;font-size:24px}.manage-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}.manage-row strong{overflow-wrap:anywhere}.manage-row small{display:block;color:var(--muted);margin-top:4px}.manage-row button{color:#ffc1b9;background:#522c40;min-height:38px;font-size:13px;padding:8px 11px}
 @media(max-width:540px){.game-menu{gap:10px}.game-card-copy{padding:9px;font-size:11px;display:block}.game-card[aria-pressed="true"] .game-card-copy:after{display:block;margin-top:4px}.home-actions{grid-template-columns:1fr;gap:10px;margin-top:15px}.header-tool{font-size:10px;padding:6px;min-height:31px}.header-right{gap:5px}.header-right .code{font-size:18px}.home-panel h1{margin:24px 0 16px}}
 @media(prefers-reduced-motion:reduce){.countdown-number{animation:none}}
-</style></head><body><main><header><span class="brand">SADHWANI PARTY PACK</span><div class="header-right"><span id="code" class="code"></span><span id="host-indicator" class="host-indicator" hidden>HOST</span><button id="manage" class="header-tool" onclick="openManage()" hidden>Players</button><button id="sound" class="header-tool" onclick="toggleSound()" aria-pressed="false" hidden>Sound off</button></div></header><div id="error"></div><div id="app"></div></main><dialog id="player-dialog" aria-labelledby="manage-title"><div class="dialog-heading"><h2 id="manage-title">Manage players</h2><button class="header-tool" onclick="$('player-dialog').close()">Close</button></div><p class="muted">Disconnected players keep their place until you remove them.</p><div id="manage-list"></div></dialog><script>
-const $=id=>document.getElementById(id), app=$('app');let session=JSON.parse(localStorage.getItem('partySession')||'null'), state, last='', busy=false, polling=false, revealTimer=null, requestEpoch=0, selectedGame="picture", eventCursor=null, countdownPlayed=null, audioContext=null, soundEnabled=false, manageSignature="", audioQueue=0;const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));const btn=(s,a,cl='')=>`<button type="button" class="${cl}" onclick="${a}">${s}</button>`;const title=g=>g==='picture'?'Picture This':'No Repeats';
+
+/* No Repeats: clear, high-contrast lives that keep the original starting count. */
+.lives-hearts{display:grid;grid-template-columns:repeat(var(--heart-columns,5),max-content);justify-content:end;align-items:center;gap:2px 4px;flex:none;padding:5px 7px;background:#18192d;border-radius:9px}
+.life-heart{font:700 20px/1 Arial,sans-serif;color:#ff646c;text-shadow:0 1px 6px #ff646c44;display:inline-block;text-align:center;min-width:17px}
+.life-heart.lost{color:#090910;-webkit-text-stroke:1px #8d8aa8;text-shadow:none}
+.life-heart.just-lost{animation:heartLost .55s cubic-bezier(.2,.8,.25,1) both}
+@keyframes heartLost{0%{transform:scale(1.4);color:#ff646c;-webkit-text-stroke:0}100%{transform:scale(1);color:#090910;-webkit-text-stroke:1px #8d8aa8}}
+.lives-setting{display:grid;gap:10px;padding:15px;margin:16px 0;background:#16182d;border:1px solid #ffffff24;border-radius:15px}
+.lives-setting-label{font-size:14px;font-weight:800;color:var(--muted)}
+.lives-stepper{display:grid;grid-template-columns:54px 1fr 54px;gap:10px;align-items:center}
+.lives-stepper button{font-size:28px;background:#35365a;color:var(--ink);padding:8px;line-height:1}
+.lives-stepper output{font-size:34px;font-weight:900;text-align:center;font-variant-numeric:tabular-nums;color:var(--lime)}
+.lives-setting .lives-hearts{justify-content:center;background:transparent;padding:0}
+.lives-summary{display:flex;align-items:center;justify-content:center;gap:12px;color:var(--muted);font-size:14px;font-weight:750}
+body[data-phase="reveal"] .photo-slot{width:100%;max-width:1000px;display:flex;justify-content:center;margin:0 auto}
+.photo-sequence{display:flex;flex-direction:column;gap:10px;width:100%;margin:0 auto}
+.photo-sequence .reveal-counter{width:100%;margin:0}
+.photo-sequence .reveal-track{width:100%;margin:0}
+.photo-sequence .photo-reveal{animation:none!important;display:grid;place-items:center;overflow:hidden;background:#111323;box-shadow:0 12px 36px #08091755;border:1px solid #ffffff12;width:100%;max-width:none;height:clamp(220px,43vh,560px);max-height:none;padding:0;margin:0;border-radius:16px}
+.photo-sequence .photo-reveal img{width:100%;height:100%;max-height:none;object-fit:contain;border-radius:0;display:block}
+.photo-placeholder{font-size:clamp(18px,3vw,30px);font-weight:750;color:var(--muted);padding:20px}
+.photo-sequence .reveal-track>i{animation:revealTime var(--remaining) linear forwards}
+@keyframes revealTime{from{transform:scaleX(var(--start,1))}to{transform:scaleX(0)}}
+@media(min-width:800px){.tv-mode .life-heart{font-size:24px;min-width:21px}.tv-mode .photo-sequence .photo-reveal{height:clamp(250px,51vh,650px)}}
+@media(max-width:540px){.life-heart{font-size:19px;min-width:16px}.lives-hearts{gap:2px 3px}.photo-sequence .photo-reveal{height:clamp(210px,40vh,430px)}}
+@media(prefers-reduced-motion:reduce){.life-heart.just-lost{animation:none}}
+</style></head><body><main><header><span class="brand">SADHWANI PARTY PACK</span><div class="header-right"><span id="code" class="code"></span><span id="host-indicator" class="host-indicator" hidden>HOST</span><button id="manage" class="header-tool" onclick="openManage()" hidden>Players</button><button id="music" class="header-tool" onclick="toggleMusic()" aria-pressed="false" hidden>Music off</button><button id="sound" class="header-tool" onclick="toggleSound()" aria-pressed="false" hidden>Sound off</button></div></header><div id="error"></div><div id="app"></div></main><audio id="background-music" src="/audio/background.mp3" preload="none" loop></audio><dialog id="player-dialog" aria-labelledby="manage-title"><div class="dialog-heading"><h2 id="manage-title">Manage players</h2><button class="header-tool" onclick="$('player-dialog').close()">Close</button></div><p class="muted">Disconnected players keep their place until you remove them.</p><div id="manage-list"></div></dialog><script>
+const $=id=>document.getElementById(id), app=$('app');let session=JSON.parse(localStorage.getItem('partySession')||'null'), state, last='', busy=false, polling=false, revealTimer=null, requestEpoch=0, selectedGame="picture", eventCursor=null, countdownPlayed=null, audioContext=null, soundEnabled=false, manageSignature="", audioQueue=0, musicEnabled=false, musicDuckTimer=null, photoClock=null, photoExitTimer=null;const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));const btn=(s,a,cl='')=>`<button type="button" class="${cl}" onclick="${a}">${s}</button>`;const title=g=>g==='picture'?'Picture This':'No Repeats';
 async function api(action,data={}){try{let res=await fetch('/api/'+action,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...session,...data})}),v=await res.json();if(v.error){if(action==='state'&&['Room not found','Reconnect using your original browser','You were removed from this room.'].includes(v.error)){home();$('error').textContent=v.error==='You were removed from this room.'?v.error:'That room has ended. Create or join a new room.';return null;}throw Error(v.error);}$('error').textContent='';return v}catch(e){$('error').textContent=e.message;return null}}
 function gameCards(){return ['picture','repeat'].map(g=>`<button class="game-card" type="button" data-game="${g}" aria-label="${title(g)}" aria-pressed="${selectedGame===g}" onclick="chooseGame('${g}')"><img src="/art/${g}.webp" alt="${title(g)}"><span class="game-card-copy">${g==='picture'?'Find the funniest photo':'Outlast everyone without repeats'}</span></button>`).join('')}
 function chooseGame(g){selectedGame=g;document.querySelectorAll('.game-card').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.game===g)))}
-function home(){clearTimeout(revealTimer);requestEpoch++;document.body.classList.remove('tv-mode');delete document.body.dataset.phase;session=null;state=null;last='';eventCursor=null;countdownPlayed=null;soundEnabled=false;$('host-indicator').hidden=true;$('manage').hidden=true;$('sound').hidden=true;if($('player-dialog').open)$('player-dialog').close();localStorage.removeItem('partySession');$('code').textContent='';app.innerHTML=`<div class="home-panel"><h1>Game night.<br>Made ridiculous.</h1><h2>Choose your game</h2><div class="game-menu">${gameCards()}</div><div class="home-actions"><section><h2>Play on the TV</h2><p class="muted">Create a room on the big screen.</p>${btn('Create TV room','create()')}</section><section><h2>Join on your phone</h2><input id="room" type="text" inputmode="numeric" pattern="[0-9]{4}" autocomplete="off" placeholder="4-digit room code" maxlength="4"><input id="name" placeholder="Your nickname" maxlength="30">${btn('Join game','join()')}</section></div></div>`}
-async function create(){soundEnabled=true;unlockSound();let v=await api('create',{game:selectedGame});if(v){eventCursor=0;save({...v,screen:true})}}async function join(){soundEnabled=false;let v=await api('join',{game:selectedGame,code:$('room').value.trim(),name:$('name').value});if(v)save({...v,screen:false})}
+function home(){clearTimeout(revealTimer);clearPhotoClock();stopMusic(true);requestEpoch++;document.body.classList.remove('tv-mode');delete document.body.dataset.phase;session=null;state=null;last='';eventCursor=null;countdownPlayed=null;soundEnabled=false;$('host-indicator').hidden=true;$('manage').hidden=true;$('sound').hidden=true;$('music').hidden=true;if($('player-dialog').open)$('player-dialog').close();localStorage.removeItem('partySession');$('code').textContent='';app.innerHTML=`<div class="home-panel"><h1>Game night.<br>Made ridiculous.</h1><h2>Choose your game</h2><div class="game-menu">${gameCards()}</div><div class="home-actions"><section><h2>Play on the TV</h2><p class="muted">Create a room on the big screen.</p>${btn('Create TV room','create()')}</section><section><h2>Join on your phone</h2><input id="room" type="text" inputmode="numeric" pattern="[0-9]{4}" autocomplete="off" placeholder="4-digit room code" maxlength="4"><input id="name" placeholder="Your nickname" maxlength="30">${btn('Join game','join()')}</section></div></div>`}
+async function create(){soundEnabled=true;unlockSound();musicEnabled=true;startMusic();let v=await api('create',{game:selectedGame});if(v){eventCursor=0;save({...v,screen:true})}else stopMusic(true)}async function join(){soundEnabled=false;stopMusic(true);let v=await api('join',{game:selectedGame,code:$('room').value.trim(),name:$('name').value});if(v)save({...v,screen:false})}
 function save(v){session=v;localStorage.setItem('partySession',JSON.stringify(v));last='';poll()}async function act(a,d={}){if(busy)return;requestEpoch++;busy=true;let v=await api(a,d);busy=false;if(v)show(v)}async function poll(){if(!session||busy||polling)return;let current=session,epoch=requestEpoch;polling=true;let v=await api('state');polling=false;if(v&&session===current&&epoch===requestEpoch&&!busy)show(v)}setInterval(poll,1200);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)poll()});
 window.addEventListener('online',poll);
@@ -196,11 +222,36 @@ function unlockSound(){
 }
 function updateSoundButton(){const b=$('sound');if(!b)return;b.hidden=!session;b.textContent=soundEnabled?(audioContext?.state==='running'?'Sound on':'Enable sound'):'Sound off';b.setAttribute('aria-pressed',String(soundEnabled&&audioContext?.state==='running'))}
 function toggleSound(){if(soundEnabled&&audioContext?.state==='running')soundEnabled=false;else{soundEnabled=true;unlockSound()}updateSoundButton()}
+const music=$('background-music'), MUSIC_VOLUME=.19;
+function updateMusicButton(){
+ const b=$('music');if(!b)return;
+ b.hidden=!session?.screen;b.textContent=musicEnabled?(music.paused?'Enable music':'Music on'):'Music off';b.setAttribute('aria-pressed',String(musicEnabled&&!music.paused));
+}
+function startMusic(){
+ if(!musicEnabled)return;
+ music.volume=MUSIC_VOLUME;const playback=music.play();if(playback?.catch)playback.catch(()=>updateMusicButton());updateMusicButton();
+}
+function stopMusic(reset=false){musicEnabled=false;clearTimeout(musicDuckTimer);music.pause();if(reset)try{music.currentTime=0}catch(e){}updateMusicButton()}
+function toggleMusic(){if(musicEnabled&&!music.paused)stopMusic();else{musicEnabled=true;startMusic()}updateMusicButton()}
+function duckMusic(ms=750){if(!musicEnabled||music.paused)return;clearTimeout(musicDuckTimer);music.volume=.075;musicDuckTimer=setTimeout(()=>{music.volume=MUSIC_VOLUME},ms)}
+for(const evt of ['playing','pause','error'])music.addEventListener(evt,updateMusicButton);
+async function adjustLives(delta){
+ if(!state||state.phase!=='lobby'||state.game!=='repeat'||session?.screen||state.me!==state.host||busy)return;
+ const n=Math.min(10,Math.max(1,(state.starting_lives||3)+delta));
+ if(n===state.starting_lives)return;
+ const buttons=Array.from(document.querySelectorAll('.lives-stepper button'));buttons.forEach(b=>b.disabled=true);
+ await act('set_lives',{lives:n});buttons.forEach(b=>{if(b.isConnected)b.disabled=Number(b.dataset.delta)===-1?state.starting_lives<=1:state.starting_lives>=10});
+}
+function hearts(lives,total,animate=false){
+ total=Math.min(10,Math.max(1,total||3));lives=Math.max(0,Math.min(total,lives));
+ return `<div class="lives-hearts" role="img" aria-label="${lives} of ${total} lives remaining" style="--heart-columns:${Math.min(5,total)}">${Array.from({length:total},(_,i)=>`<span aria-hidden="true" class="life-heart${i>=lives?' lost':''}${animate&&i===lives?' just-lost':''}">&#9829;&#65038;</span>`).join('')}</div>`;
+}
 function tone(at,hz,len,type='sine',gain=.09,end=hz){
  const o=audioContext.createOscillator(),g=audioContext.createGain();o.type=type;o.frequency.setValueAtTime(hz,at);o.frequency.exponentialRampToValueAtTime(end,at+len);g.gain.setValueAtTime(.0001,at);g.gain.exponentialRampToValueAtTime(gain,at+.012);g.gain.exponentialRampToValueAtTime(.0001,at+len);o.connect(g);g.connect(audioContext.destination);o.start(at);o.stop(at+len+.02)
 }
 function sound(kind,variant=0){
  if(!soundEnabled||audioContext?.state!=='running')return;
+ duckMusic(kind==='kickoff'?1100:kind==='join'?500:240);
  const t=kind==='join'?Math.max(audioContext.currentTime+.025,audioQueue):audioContext.currentTime+.025;
  if(kind==='join'){
   const patterns=[[523,659,784],[392,587,880],[740,554,932],[330,494,659,880],[880,660,440],[262,392,523,1047]];
@@ -219,14 +270,61 @@ function openManage(){if(!state||session?.screen||state.me!==state.host)return;m
 function updateManage(s){const host=!session?.screen&&s.me===s.host;if(!host){if($('player-dialog').open)$('player-dialog').close();return}const sig=JSON.stringify(Object.entries(s.players).map(([k,v])=>[k,v.name,v.online]));if(sig===manageSignature)return;manageSignature=sig;$('manage-list').innerHTML=Object.entries(s.players).map(([k,v])=>`<div class="manage-row"><div><strong>${esc(v.name)}${k===s.me?' (you)':''}</strong><small>${v.online?'Connected':'Offline (still playing)'}</small></div>${k===s.me?'':btn('Remove',`removePlayer('${k}')`)}</div>`).join('')}
 function removePlayer(k){const v=state?.players[k];if(v&&confirm('Remove '+v.name+' from this room? They will lose their seat.')){ $('player-dialog').close();act('kick',{target:k}) }}
 function answer(v,g){return g==='picture'?`<img src="${esc(v)}" alt="Player submission">`:esc(v)}
+// A single persistent photo frame is driven by a local monotonic clock aligned
+// to the server's reveal timeline. Poll responses never replay its animation
+// or replace an already-visible photo. Assets are preloaded before slot one.
+function clearPhotoClock(){
+ if(photoClock)clearTimeout(photoClock.timer);clearTimeout(photoExitTimer);photoClock=null;
+}
+function syncPhotoClock(s){
+ if(s.game!=='picture'||s.phase!=='reveal'){clearPhotoClock();return}
+ const key=s.code+':'+s.prompt_id+':'+s.order.join(',');
+ if(photoClock?.key===key)return;
+ clearPhotoClock();
+ const node=document.createElement('div');node.className='photo-sequence';
+ const assets=new Map();
+ for(const k of s.order){
+  const src=s.photo_assets?.[k];if(!src)continue;
+  const img=new Image();img.alt='Player submission';img.decoding='async';img.src=src;assets.set(k,img);
+ }
+ photoClock={key,prompt:s.prompt_id,node,assets,order:s.order.slice(),start:performance.now()-(s.reveal_elapsed_ms??0),duration:s.reveal_interval_ms||5000,index:null,timer:null};
+}
+function renderPhotoFrame(){
+ const c=photoClock,slot=$('photo-slot');if(!c||!slot)return;
+ if(slot.firstChild!==c.node)slot.replaceChildren(c.node);
+ clearTimeout(c.timer);
+ const now=performance.now(),elapsed=now-c.start;
+ const idx=Math.max(-1,Math.min(c.order.length,Math.floor(elapsed/c.duration)));
+ const remaining=idx===c.order.length?0:Math.max(0,c.start+(idx+1)*c.duration-now);
+ if(c.index!==idx){
+  c.index=idx;
+  const label=idx<0?'Getting photos ready':idx>=c.order.length?'Preparing voting':'Reveal '+(idx+1)+' of '+c.order.length;
+  const fraction=idx>=0&&idx<c.order.length?Math.min(1,remaining/c.duration):1;
+  c.node.innerHTML=`<div class="reveal-counter"><span>${label}</span><small>${idx>=0&&idx<c.order.length?'5 seconds per photo':''}</small></div><div class="reveal-track" aria-hidden="true"><i style="--remaining:${Math.max(1,remaining)}ms;--start:${fraction}"></i></div><section class="photo-reveal" aria-live="polite"></section>`;
+  const frame=c.node.querySelector('.photo-reveal');
+  if(idx>=0&&idx<c.order.length){
+   const image=c.assets.get(c.order[idx]);
+   if(image)frame.replaceChildren(image);else frame.textContent='Photo unavailable';
+  }else frame.innerHTML=`<span class="photo-placeholder">${idx<0?'Getting photos ready...':'Get ready to vote!'}</span>`;
+ }
+ if(idx<c.order.length)c.timer=setTimeout(renderPhotoFrame,Math.max(4,remaining+2));
+ else poll();
+}
 function scheduleReveal(s){
  clearTimeout(revealTimer);
  const ms=s.phase==='reveal'?s.reveal_next_in_ms:s.phase==='countdown'?s.countdown_next_in_ms:s.phase==='results'?s.results_next_in_ms:null;
  if(Number.isFinite(ms))revealTimer=setTimeout(poll,Math.max(40,ms+30));
 }
 function show(s){
- const previous=state;state=s;scheduleReveal(s);playStateSounds(s);updateSoundButton();updateManage(s);
- let signature=JSON.stringify({...s,reveal_next_in_ms:undefined,countdown_next_in_ms:undefined,results_next_in_ms:undefined,events:undefined,event_seq:undefined,players:Object.fromEntries(Object.entries(s.players).map(([k,v])=>[k,{...v,seen:0}]))});
+ // A response arriving just before the local final-photo deadline must not
+ // cut the last frame short. Delay only small clock/network discrepancies.
+ if(photoClock&&s.phase==='judge'&&s.prompt_id===photoClock.prompt){
+  const wait=photoClock.start+photoClock.duration*photoClock.order.length-performance.now();
+  if(wait>0&&wait<=1000){clearTimeout(photoExitTimer);photoExitTimer=setTimeout(()=>show(s),wait+4);return}
+ }
+ const previous=state;state=s;syncPhotoClock(s);scheduleReveal(s);playStateSounds(s);updateSoundButton();updateMusicButton();updateManage(s);
+ const photoPhase=s.game==='picture'&&s.phase==='reveal';
+ let signature=JSON.stringify({...s,index:photoPhase?undefined:s.index,answers:photoPhase?undefined:s.answers,reveal_elapsed_ms:undefined,reveal_next_in_ms:undefined,countdown_next_in_ms:undefined,results_next_in_ms:undefined,events:undefined,event_seq:undefined,players:Object.fromEntries(Object.entries(s.players).map(([k,v])=>[k,{...v,seen:0}]))});
  if(signature===last)return;
  const samePrompt=previous&&previous.prompt_id===s.prompt_id&&s.phase==='submit';
  let old=samePrompt?$('textanswer')?.value:undefined,oldfile=samePrompt?$('file')?.files[0]:undefined;last=signature;
@@ -243,21 +341,23 @@ function show(s){
  const inBadge=k=>showSubmitted&&s.submitted.includes(k)?'<span class="submitted-badge" aria-label="Answer submitted">IN</span>':'';
  const hostActions=(buttons,label='Round controls')=>host?`<div class="host-actions"><div class="control-label">${label}</div><div class="action-row">${buttons}</div></div>`:'';
  const playerIdentity=k=>`<div class="player-identity">${hostBadge(k)}<span class="player-name">${name(k)}</span>${inBadge(k)}${players[k].online?'':'<span class="player-offline">Offline</span>'}</div>`;
- const score=k=>`<div class="player-score"><strong>${s.game==='picture'?players[k].score:players[k].lives}</strong><small>${s.game==='picture'?'PTS':players[k].lives===1?'LIFE':'LIVES'}</small></div>`;
+ const score=k=>s.game==='picture'?`<div class="player-score"><strong>${players[k].score}</strong><small>PTS</small></div>`:hearts(players[k].lives,s.starting_lives,s.phase==='results'&&previous?.phase!=='results'&&s.life_losses.includes(k));
  const playerCard=(k,withScore=true)=>`<div class="player-card${k===s.host?' is-host':''}${showSubmitted&&fresh.has(k)?' submitted-now':''}">${playerIdentity(k)}${withScore?score(k):''}</div>`;
  const promptContext=()=>`<div class="prompt-context">${esc(s.prompt)}</div>`;
  const author=(k,penalized=false)=>`<div class="answer-author"><div class="author-name"><span class="author-label">Player</span><strong>${name(k)}</strong></div>${penalized?'<span class="penalty-badge">LOSES LIFE</span>':''}</div>`;
  const repeatCard=k=>`<div class="tile answer-card${s.marked.includes(k)?' penalized':''}"><div class="repeat-answer">${esc(s.answers[k])}</div>${author(k,s.marked.includes(k))}${host?btn(s.marked.includes(k)?'Clear penalty':'Mark as repeat',`act('mark',{target:'${k}'})`,'secondary penalty-control'):''}</div>`;
  const winnerScore=k=>`<div class="winner-score" aria-label="${players[k].score} points, one point gained"><div class="score-digits" aria-hidden="true"><span class="score-before">${Math.max(0,players[k].score-1)}</span><span class="score-after">${players[k].score}</span></div><small>PTS</small><span class="plus-one" aria-hidden="true">+1</span></div>`;
  const winnerCard=k=>`<article class="winner-card"><div class="winner-shot">${answer(s.answers[k],s.game)}</div><div class="winner-caption"><div class="winner-person"><div class="winner-name">${name(k)}</div><div class="winner-votes">${s.counts[k]} ${s.counts[k]===1?'vote':'votes'}</div></div>${winnerScore(k)}</div></article>`;
+ const startingLives=s.starting_lives||3;
+ const lifeSetting=`<div class="lives-setting"><span class="lives-setting-label">Starting lives per player</span><div class="lives-stepper"><button type="button" aria-label="Decrease starting lives" data-delta="-1" onclick="adjustLives(-1)" ${startingLives<=1?'disabled':''}>−</button><output aria-live="polite">${startingLives}</output><button type="button" aria-label="Increase starting lives" data-delta="1" onclick="adjustLives(1)" ${startingLives>=10?'disabled':''}>+</button></div>${hearts(startingLives,startingLives)}</div>`;
  let h=`<p class="round-label">${s.phase==='lobby'?title(s.game)+' | Lobby':'Round '+s.round+(s.game==='picture'?' / 10':'')}</p>`;
  if(s.phase==='lobby'){
   if(tv){
-   h+=`<h1>Join the party</h1><div class="join-link">Open ${esc(location.host)} on your phone</div><div class="join-code" aria-label="Room code ${s.code}">${s.code}</div><p class="lobby-status">${s.host?'Waiting for '+name(s.host)+' to start':'Waiting for players to join'}</p>`;
+   h+=`<h1>Join the party</h1><div class="join-link">Open ${esc(location.host)} on your phone</div><div class="join-code" aria-label="Room code ${s.code}">${s.code}</div><p class="lobby-status">${s.host?'Waiting for '+name(s.host)+' to start':'Waiting for players to join'}</p>${s.game==='repeat'?`<div class="lives-summary">Starting lives ${hearts(startingLives,startingLives)}</div>`:''}`;
   }else{
    h+=`<h1>Join the party</h1>${host?'':'<p>You are in! Keep this page open and wait for the host to start.</p>'}`;
-   if(host)h+=`<section class="start-panel"><h2>Ready to start?</h2><p>${Object.keys(players).length>=2?'Start when everyone is in.':'Waiting for at least 2 players.'}</p><button class="start-button" onclick="act('start')" ${Object.keys(players).length<2?'disabled':''}>Start Game</button></section>`;
-   else h+=`<section><h2>${s.host?'Waiting for '+name(s.host)+' to start':'Waiting for players'}</h2><p>${s.host?'The host can start the game on their phone.':'The first connected player becomes the host.'}</p></section>`;
+   if(host)h+=`<section class="start-panel"><h2>Ready to start?</h2><p>${Object.keys(players).length>=2?'Start when everyone is in.':'Waiting for at least 2 players.'}</p>${s.game==='repeat'?lifeSetting:''}<button class="start-button" onclick="act('start')" ${Object.keys(players).length<2?'disabled':''}>Start Game</button></section>`;
+   else h+=`<section><h2>${s.host?'Waiting for '+name(s.host)+' to start':'Waiting for players'}</h2><p>${s.host?'The host can start the game on their phone.':'The first connected player becomes the host.'}</p>${s.game==='repeat'?`<div class="lives-summary">Starting lives ${hearts(startingLives,startingLives)}</div>`:''}</section>`;
   }
  }
  if(s.phase==='countdown')h+=`<div class="countdown-stage"><h1>Get ready!</h1><div class="countdown-number" role="status" aria-label="${s.countdown} seconds">${s.countdown}</div><p class="muted">Game starts in a moment</p></div>`;
@@ -271,9 +371,11 @@ function show(s){
   h+=hostActions(btn('Skip prompt',"act('skip')",'outline')+btn('Go to judging',"act('force')",'secondary'));
  }
  if(s.phase==='reveal'){
-  let k=s.order[s.index];
-  h+=`${promptContext()}<div class="reveal-counter"><span>Reveal ${s.index+1} of ${s.order.length}</span><small>Automatic reveals</small></div><div class="reveal-track" aria-hidden="true"><i style="--remaining:${Math.max(30,s.reveal_next_in_ms||0)}ms"></i></div>`;
-  h+=s.game==='picture'?`<section class="reveal photo-reveal">${answer(s.answers[k],s.game)}</section>`:`<section class="reveal repeat-reveal"><div class="repeat-answer">${esc(s.answers[k])}</div>${author(k)}</section>`;
+  if(s.game==='picture')h+=`${promptContext()}<div id="photo-slot" class="photo-slot"></div>`;
+  else{
+   let k=s.order[s.index];
+   h+=`${promptContext()}<div class="reveal-counter"><span>Reveal ${s.index+1} of ${s.order.length}</span><small>Automatic reveals</small></div><div class="reveal-track" aria-hidden="true"><i style="--remaining:${Math.max(30,s.reveal_next_in_ms||0)}ms"></i></div><section class="reveal repeat-reveal"><div class="repeat-answer">${esc(s.answers[k])}</div>${author(k)}</section>`;
+  }
  }
  if(s.phase==='judge'){
   h+=`<h2>${s.game==='picture'?'Vote for your favorite':'Check for repeats'}</h2>${promptContext()}`;
@@ -299,10 +401,11 @@ function show(s){
   if(s.phase==='results'){const finalRound=s.game==='picture'?s.round>=10:s.winners.length<=1;h+=`<div class="next-timer">${finalRound?'Final results':'Next round'} in a moment<div class="reveal-track"><i style="--remaining:${Math.max(30,s.results_next_in_ms||0)}ms"></i></div></div>`;}
   else h+=btn('Return home','leaveRoom()');
  }
- let roster=`<section class="players-panel"><div class="players-heading">${s.phase==='lobby'?`${onlineCount} connected player${onlineCount===1?'':'s'}`:'Players'}</div><div class="player-grid">${Object.keys(players).map(k=>playerCard(k,s.phase!=='lobby')).join('')}</div></section>`;
+ let roster=`<section class="players-panel"><div class="players-heading">${s.phase==='lobby'?`${onlineCount} connected player${onlineCount===1?'':'s'}`:'Players'}</div><div class="player-grid">${Object.keys(players).map(k=>playerCard(k,s.phase!=='lobby'||s.game==='repeat')).join('')}</div></section>`;
  if(s.phase==='lobby'&&!Object.keys(players).length)roster='';
  app.innerHTML=`<div class="room-stage">${h}</div><div class="room-footer">${roster}${btn('Leave room','leaveRoom()','secondary leave-button')}</div>`;
+ if(photoPhase)renderPhotoFrame();
  if(old&&$('textanswer'))$('textanswer').value=old;
  if(oldfile&&$('file')){let dt=new DataTransfer();dt.items.add(oldfile);$('file').files=dt.files}
 }
-async function upload(){let f=$('file').files[0];if(!f)return;try{let im=await createImageBitmap(f),c=document.createElement('canvas'),scale=Math.min(1,1400/Math.max(im.width,im.height));c.width=im.width*scale;c.height=im.height*scale;c.getContext('2d').drawImage(im,0,0,c.width,c.height);act('submit',{value:c.toDataURL('image/jpeg',.85)})}catch(e){$('error').textContent='Could not read image. Try JPEG or PNG.'}}if(session){soundEnabled=Boolean(session.screen);poll()}else home();</script></body></html>
+async function upload(){let f=$('file').files[0];if(!f)return;try{let im=await createImageBitmap(f),c=document.createElement('canvas'),scale=Math.min(1,1400/Math.max(im.width,im.height));c.width=im.width*scale;c.height=im.height*scale;c.getContext('2d').drawImage(im,0,0,c.width,c.height);act('submit',{value:c.toDataURL('image/jpeg',.85)})}catch(e){$('error').textContent='Could not read image. Try JPEG or PNG.'}}if(session){soundEnabled=Boolean(session.screen);musicEnabled=Boolean(session.screen);if(musicEnabled)startMusic();poll()}else home();</script></body></html>

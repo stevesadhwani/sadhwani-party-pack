@@ -1,10 +1,17 @@
 from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
-import json, secrets, threading, random, os, re, unicodedata, time
+import json, secrets, threading, random, os, re, unicodedata, time, base64, math
 from pathlib import Path
 os.chdir(Path(__file__).parent/'public')
 BANK=json.load(open('prompts.json', encoding='utf-8')); rooms={}; lock=threading.RLock()
+# The audio is stored in compact chunks so it can be deployed with the game.
+MUSIC_PARTS=sorted(Path('audio').glob('loop.part*'))
+MUSIC_BYTES=b''.join(p.read_bytes() for p in MUSIC_PARTS)
 HOST_TIMEOUT = 15  # seconds without a player heartbeat
-PHOTO_REVEAL_SECONDS = 4
+PHOTO_REVEAL_SECONDS = 5
+PHOTO_PREPARE_SECONDS = 1.5
+DEFAULT_LIVES = 3
+MIN_LIVES = 1
+MAX_LIVES = 10
 REPEAT_REVEAL_SECONDS = 2
 COUNTDOWN_SECONDS = 3
 RESULTS_SECONDS = 5
@@ -25,7 +32,11 @@ def prompt(r):
  r['prompt_id']=secrets.token_hex(8); r['prompt']=r['deck'].pop(); r['winners']=[]; r.pop('counts',None); r['answers']={}; r['votes']={}; r['order']=[]; r['index']=0; r['marked']=[]; r['manual_marks']={}; r['life_losses']=[]; r['tie']=False; r['phase']='submit'; r.pop('reveal_started',None)
 def reveal(r):
  r['order']=list(r['answers']); random.shuffle(r['order']); r['index']=0; r['phase']='reveal' if r['order'] else 'judge'
- if r['order']:r['reveal_started']=time.monotonic()
+ if r['order']:
+  # Preload pictures before the first five-second slot starts.
+  prep=PHOTO_PREPARE_SECONDS if r['game']=='picture' else 0
+  r['reveal_started']=time.monotonic()+prep
+  r['index']=-1 if prep else 0
  if r['game']=='repeat':refresh_marks(r)
 def refresh_marks(r):
  groups={}
@@ -66,7 +77,7 @@ def kick(r,target):
     r['reveal_started']+=reveal_seconds(r);r['index']-=1
    elif pos==r['index']:
     r['reveal_started']=time.monotonic()-r['index']*reveal_seconds(r)
-   if r['index']>=len(r['order']):r['phase']='judge'
+   if not r['order'] or r['index']>=len(r['order']):r['phase']='judge'
  for field in ('winners','marked','life_losses'):
   r[field]=[k for k in r.get(field,[]) if k!=target]
  r.get('counts',{}).pop(target,None)
@@ -81,8 +92,8 @@ def kick(r,target):
 def tick_reveal(r):
  # Server-authoritative timeline, independent of the host or client clocks.
  if r['phase']!='reveal':return
- elapsed=max(0,time.monotonic()-r['reveal_started'])
- r['index']=min(len(r['order']),int(elapsed/reveal_seconds(r)))
+ elapsed=time.monotonic()-r['reveal_started']
+ r['index']=min(len(r['order']),max(-1,math.floor(elapsed/reveal_seconds(r))))
  if r['index']>=len(r['order']):r['phase']='judge'
 def finish(r):
  if r['game']=='picture':
@@ -116,21 +127,27 @@ def elect_host(r):
  r['host'] = next((k for k,v in r['players'].items() if online(v, now)), None)
 
 def view(r,p):
- d={k:v for k,v in r.items() if k not in ('deck','screen','answers','votes','players','reveal_started','countdown_started','results_started','kicked_keys','manual_marks')}; d['players']={k:{**{x:y for x,y in v.items() if x!='secret'},'online':online(v)} for k,v in r['players'].items()}; d['me']=p; d['submitted']=list(r['answers']); d['voted']=list(r['votes']); d['mine']=r['answers'].get(p); d['myvote']=r['votes'].get(p)
+ d={k:v for k,v in r.items() if k not in ('deck','screen','answers','votes','players','reveal_started','countdown_started','results_started','kicked_keys','manual_marks')}; d['players']={k:{**{x:y for x,y in v.items() if x!='secret'},'online':online(v)} for k,v in r['players'].items()}; d['me']=p; d['submitted']=list(r['answers']); d['voted']=list(r['votes']); d['mine']=None if r['game']=='picture' else r['answers'].get(p); d['myvote']=r['votes'].get(p)
  if r['phase']=='countdown':
   remaining=max(0,COUNTDOWN_SECONDS-(time.monotonic()-r['countdown_started']))
-  import math
   d['countdown']=max(1,math.ceil(remaining))
   d['countdown_next_in_ms']=max(0,round((remaining-(d['countdown']-1))*1000))
  if r['phase']=='results':d['results_next_in_ms']=max(0,round((RESULTS_SECONDS-time.monotonic()+r['results_started'])*1000))
  if r['game']=='picture' and r['phase']=='judge':d['voter_total']=len(eligible_voters(r))
  if r['phase']=='reveal':
-  visible=r['order'][r['index']:r['index']+1]
+  visible=r['order'][r['index']:r['index']+1] if r['index']>=0 else []
   elapsed=time.monotonic()-r['reveal_started']
   d['reveal_next_in_ms']=max(0,round(((r['index']+1)*reveal_seconds(r)-elapsed)*1000))
+  if r['game']=='picture':
+   d['reveal_elapsed_ms']=round(elapsed*1000)
+   d['reveal_interval_ms']=PHOTO_REVEAL_SECONDS*1000
+   d['photo_assets']={k:photo_url(r,k) for k in r['order']}
  else:
   visible=r['order'] if r['phase'] in ('judge','results','end') else []
- d['answers']={k:r['answers'][k] for k in visible if k in r['answers']}; return d
+ d['answers']={k:(photo_url(r,k) if r['game']=='picture' else r['answers'][k]) for k in visible if k in r['answers']}; return d
+def photo_url(r,k):
+ # Random prompt/player IDs are capability URLs; no submissions are exposed before revelation.
+ return f"/media/{r['code']}/{r['prompt_id']}/{k}" 
 class Handler(SimpleHTTPRequestHandler):
  def guess_type(self, path):
   kind = super().guess_type(path)
@@ -138,20 +155,61 @@ class Handler(SimpleHTTPRequestHandler):
    return kind + '; charset=utf-8'
   return kind
  def end_headers(self):
-  # Always fetch current game HTML/API state after a deployment.
-  self.send_header('Cache-Control','no-store')
+  # API and HTML are always fresh; immutable assets can be cached privately.
+  if not getattr(self,'asset_cache',False):self.send_header('Cache-Control','no-store')
   super().end_headers()
+ def serve_asset(self,data,kind,head=False,cache='private, max-age=300',ranges=False):
+  size=len(data);start=0;end=size-1
+  request=self.headers.get('Range') if ranges else None
+  if request:
+   m=re.fullmatch(r'bytes=(\d*)-(\d*)',request)
+   if m and (m[1] or m[2]):
+    if m[1]:
+     start=int(m[1]);end=min(end,int(m[2])) if m[2] else end
+    else:start=max(0,size-int(m[2]))
+   else:start=size
+   if start>end or start>=size:
+    self.send_response(416);self.send_header('Content-Range',f'bytes */{size}');self.send_header('Content-Length','0');self.end_headers();return
+  self.send_response(206 if request else 200)
+  self.send_header('Content-Type',kind);self.send_header('Content-Length',str(end-start+1))
+  if ranges:self.send_header('Accept-Ranges','bytes')
+  if request:self.send_header('Content-Range',f'bytes {start}-{end}/{size}')
+  self.asset_cache=True;self.send_header('Cache-Control',cache);self.end_headers()
+  if not head:self.wfile.write(data[start:end+1])
+ def handle_asset(self,head=False):
+  path=self.path.split('?',1)[0]
+  if path=='/audio/background.mp3':
+   if not MUSIC_BYTES:self.send_error(404);return True
+   self.serve_asset(MUSIC_BYTES,'audio/mpeg',head,'public, max-age=86400',True);return True
+  if not path.startswith('/media/'):return False
+  try:
+   _,_,code,prompt_id,player=path.split('/')
+   with lock:
+    r=rooms.get(code)
+    if not r or r['game']!='picture' or r.get('prompt_id')!=prompt_id or r['phase'] not in ('reveal','judge','results','end'):raise ValueError()
+    value=r['answers'][player]
+    kind,encoded=value.split(',',1);kind=kind.removeprefix('data:').removesuffix(';base64')
+   if kind not in ('image/jpeg','image/png','image/webp'):raise ValueError()
+   data=base64.b64decode(encoded,validate=True)
+   if not data:raise ValueError()
+  except Exception:
+   self.send_error(404);return True
+  self.serve_asset(data,kind,head);return True
+ def do_GET(self):
+  if not self.handle_asset():super().do_GET()
+ def do_HEAD(self):
+  if not self.handle_asset(True):super().do_HEAD()
  def do_POST(self):
   try:
    n=int(self.headers.get('Content-Length',0)); assert n<9_000_000,'Upload too large'; a=json.loads(self.rfile.read(n)); action=self.path.split('/')[-1]
    with lock:
     if action=='create':
      game=a['game']; assert game in BANK; code=room_code()
-     r=rooms[code]={'code':code,'game':game,'screen':token(),'players':{},'host':None,'phase':'lobby','round':1,'deck':random.sample(BANK[game],len(BANK[game])),'answers':{},'votes':{},'order':[],'index':0,'marked':[],'prompt':'','winners':[],'events':[],'event_seq':0,'kicked_keys':set(),'life_losses':[],'manual_marks':{}}; out={'code':code,'key':r['screen']}
+     r=rooms[code]={'code':code,'game':game,'screen':token(),'players':{},'host':None,'phase':'lobby','round':1,'starting_lives':DEFAULT_LIVES,'deck':random.sample(BANK[game],len(BANK[game])),'answers':{},'votes':{},'order':[],'index':0,'marked':[],'prompt':'','winners':[],'events':[],'event_seq':0,'kicked_keys':set(),'life_losses':[],'manual_marks':{}}; out={'code':code,'key':r['screen']}
     else:
      r=rooms.get(a.get('code','').upper()); assert r,'Room not found'; key=a.get('key'); screen=key==r['screen']; p=next((k for k,v in r['players'].items() if v['secret']==key),None)
      if action=='join':
-      assert r['phase']=='lobby','Game already started; use your original device to reconnect'; assert a.get('game')==r['game'],'Wrong game'; name=a['name'].strip()[:30]; assert name,'Enter a name'; assert not any(v['name'].casefold()==name.casefold() for v in r['players'].values()),'Name already taken'; p=secrets.token_hex(8); secret=token(); r['players'][p]={'secret':secret,'name':name,'score':0,'lives':3,'seen':time.time()}; elect_host(r); event(r,'join',variant=secrets.randbelow(6),player=p); out={'key':secret,'code':r['code']}
+      assert r['phase']=='lobby','Game already started; use your original device to reconnect'; assert a.get('game')==r['game'],'Wrong game'; name=a['name'].strip()[:30]; assert name,'Enter a name'; assert not any(v['name'].casefold()==name.casefold() for v in r['players'].values()),'Name already taken'; p=secrets.token_hex(8); secret=token(); r['players'][p]={'secret':secret,'name':name,'score':0,'lives':r['starting_lives'],'seen':time.time()}; elect_host(r); event(r,'join',variant=secrets.randbelow(6),player=p); out={'key':secret,'code':r['code']}
      else:
       assert key not in r['kicked_keys'],'You were removed from this room.'; assert screen or p in r['players'],'Reconnect using your original browser'; tick(r); phase=r['phase'];
       # Elect before refreshing a returning former host, so it cannot
@@ -162,6 +220,11 @@ class Handler(SimpleHTTPRequestHandler):
       elect_host(r)
       host=p is not None and p==r['host']
       if action in ('state','leave'):pass
+      elif action=='set_lives':
+       assert host and phase=='lobby' and r['game']=='repeat','Only the host may change lives before starting'
+       lives=a.get('lives');assert type(lives) is int and MIN_LIVES<=lives<=MAX_LIVES,'Starting lives must be between 1 and 10'
+       r['starting_lives']=lives
+       for player in r['players'].values():player['lives']=lives
       elif action=='start':
        assert host and phase=='lobby' and len(r['players'])>=2,'At least two players are needed to start'; r['phase']='countdown';r['countdown_started']=time.monotonic()
       elif action=='kick':
