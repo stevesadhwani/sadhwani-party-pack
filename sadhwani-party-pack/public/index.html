@@ -1,4 +1,4 @@
-<!doctype html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Sadhwani Party Pack</title><style>
+<!doctype html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Sadhwani Party Pack</title><link rel="preload" as="image" href="/art/heart-full.webp"><link rel="preload" as="image" href="/art/heart-empty.webp"><style>
 :root{color-scheme:dark;--bg:#111226;--panel:#23243f;--panel-raised:#30314f;--lime:#b9ff64;--ink:#f7f7ff;--muted:#b9b7d5;--line:#ffffff20}
 *{box-sizing:border-box}
 body{margin:0;background:radial-gradient(ellipse at top,#34306c,var(--bg) 65%);color:var(--ink);font:17px system-ui,sans-serif;min-height:100vh}
@@ -181,18 +181,20 @@ dialog{width:min(94vw,490px);max-height:85vh;color:var(--ink);background:#20213b
 @media(max-width:540px){.game-menu{gap:10px}.game-card-copy{padding:9px;font-size:11px;display:block}.game-card[aria-pressed="true"] .game-card-copy:after{display:block;margin-top:4px}.home-actions{grid-template-columns:1fr;gap:10px;margin-top:15px}.header-tool{font-size:10px;padding:6px;min-height:31px}.header-right{gap:5px}.header-right .code{font-size:18px}.home-panel h1{margin:24px 0 16px}}
 @media(prefers-reduced-motion:reduce){.countdown-number{animation:none}}
 
-/* No Repeats: clear, high-contrast lives that keep the original starting count. */
-.lives-hearts{display:grid;grid-template-columns:repeat(var(--heart-columns,5),max-content);justify-content:end;align-items:center;gap:2px 4px;flex:none;padding:5px 7px;background:#18192d;border-radius:9px}
-.life-heart{font:700 20px/1 Arial,sans-serif;color:#ff646c;text-shadow:0 1px 6px #ff646c44;display:inline-block;text-align:center;min-width:17px}
-.life-heart.lost{color:#090910;-webkit-text-stroke:1px #8d8aa8;text-shadow:none}
-.life-heart.just-lost{animation:heartLost .55s cubic-bezier(.2,.8,.25,1) both}
-@keyframes heartLost{0%{transform:scale(1.4);color:#ff646c;-webkit-text-stroke:0}100%{transform:scale(1);color:#090910;-webkit-text-stroke:1px #8d8aa8}}
+/* No Repeats: approved glossy heart art and recessed empty-life sockets. */
+.lives-hearts{display:grid;grid-template-columns:repeat(var(--heart-columns,5),max-content);justify-content:end;align-items:center;gap:3px 4px;flex:none;padding:5px 7px;background:#15162a;border:1px solid #55427665;box-shadow:inset 0 2px 5px #08081470;border-radius:10px}
+.life-heart{position:relative;display:block;width:26px;aspect-ratio:160/148;background:url('/art/heart-full.webp') center/contain no-repeat}
+.life-heart.lost{background-image:url('/art/heart-empty.webp')}
+.life-heart.just-lost{animation:heartLost .58s cubic-bezier(.2,.8,.25,1) both}
+.life-heart.just-lost::after{content:"";position:absolute;inset:0;background:url('/art/heart-full.webp') center/contain no-repeat;animation:heartFade .58s ease-out both}
+@keyframes heartLost{0%{transform:scale(1.22)}100%{transform:scale(1)}}
+@keyframes heartFade{0%{opacity:1;transform:scale(1)}45%{opacity:.7;transform:scale(.8)}100%{opacity:0;transform:scale(.4)}}
 .lives-setting{display:grid;gap:10px;padding:15px;margin:16px 0;background:#16182d;border:1px solid #ffffff24;border-radius:15px}
 .lives-setting-label{font-size:14px;font-weight:800;color:var(--muted)}
 .lives-stepper{display:grid;grid-template-columns:54px 1fr 54px;gap:10px;align-items:center}
 .lives-stepper button{font-size:28px;background:#35365a;color:var(--ink);padding:8px;line-height:1}
 .lives-stepper output{font-size:34px;font-weight:900;text-align:center;font-variant-numeric:tabular-nums;color:var(--lime)}
-.lives-setting .lives-hearts{justify-content:center;background:transparent;padding:0}
+.lives-setting .lives-hearts{justify-content:center;justify-self:center;padding:7px 10px;gap:4px 5px}.lives-setting .life-heart{width:34px}
 .lives-summary{display:flex;align-items:center;justify-content:center;gap:12px;color:var(--muted);font-size:14px;font-weight:750}
 body[data-phase="reveal"] .photo-slot{width:100%;max-width:1000px;display:flex;justify-content:center;margin:0 auto}
 .photo-sequence{display:flex;flex-direction:column;gap:10px;width:100%;margin:0 auto}
@@ -203,9 +205,9 @@ body[data-phase="reveal"] .photo-slot{width:100%;max-width:1000px;display:flex;j
 .photo-placeholder{font-size:clamp(18px,3vw,30px);font-weight:750;color:var(--muted);padding:20px}
 .photo-sequence .reveal-track>i{animation:revealTime var(--remaining) linear forwards}
 @keyframes revealTime{from{transform:scaleX(var(--start,1))}to{transform:scaleX(0)}}
-@media(min-width:800px){.tv-mode .life-heart{font-size:24px;min-width:21px}.tv-mode .photo-sequence .photo-reveal{height:clamp(250px,51vh,650px)}}
-@media(max-width:540px){.life-heart{font-size:19px;min-width:16px}.lives-hearts{gap:2px 3px}.photo-sequence .photo-reveal{height:clamp(210px,40vh,430px)}}
-@media(prefers-reduced-motion:reduce){.life-heart.just-lost{animation:none}}
+@media(min-width:800px){.tv-mode .life-heart{width:30px}.tv-mode .player-grid.repeat-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr))}.tv-mode .photo-sequence .photo-reveal{height:clamp(250px,51vh,650px)}}
+@media(max-width:540px){.life-heart{width:23px}.lives-setting .life-heart{width:31px}.lives-hearts{gap:2px 3px}.photo-sequence .photo-reveal{height:clamp(210px,40vh,430px)}}
+@media(prefers-reduced-motion:reduce){.life-heart.just-lost{animation:none}.life-heart.just-lost::after{display:none}}
 </style></head><body><main><header><span class="brand">SADHWANI PARTY PACK</span><div class="header-right"><span id="code" class="code"></span><span id="host-indicator" class="host-indicator" hidden>HOST</span><button id="manage" class="header-tool" onclick="openManage()" hidden>Players</button><button id="music" class="header-tool" onclick="toggleMusic()" aria-pressed="false" hidden>Music off</button><button id="sound" class="header-tool" onclick="toggleSound()" aria-pressed="false" hidden>Sound off</button></div></header><div id="error"></div><div id="app"></div></main><audio id="background-music" src="/audio/background.mp3" preload="none" loop></audio><dialog id="player-dialog" aria-labelledby="manage-title"><div class="dialog-heading"><h2 id="manage-title">Manage players</h2><button class="header-tool" onclick="$('player-dialog').close()">Close</button></div><p class="muted">Disconnected players keep their place until you remove them.</p><div id="manage-list"></div></dialog><script>
 const $=id=>document.getElementById(id), app=$('app');let session=JSON.parse(localStorage.getItem('partySession')||'null'), state, last='', busy=false, polling=false, revealTimer=null, requestEpoch=0, selectedGame="picture", eventCursor=null, countdownPlayed=null, audioContext=null, soundEnabled=false, manageSignature="", audioQueue=0, musicEnabled=false, musicDuckTimer=null, photoClock=null, photoExitTimer=null;const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));const btn=(s,a,cl='')=>`<button type="button" class="${cl}" onclick="${a}">${s}</button>`;const title=g=>g==='picture'?'Picture This':'No Repeats';
 async function api(action,data={}){try{let res=await fetch('/api/'+action,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...session,...data})}),v=await res.json();if(v.error){if(action==='state'&&['Room not found','Reconnect using your original browser','You were removed from this room.'].includes(v.error)){home();$('error').textContent=v.error==='You were removed from this room.'?v.error:'That room has ended. Create or join a new room.';return null;}throw Error(v.error);}$('error').textContent='';return v}catch(e){$('error').textContent=e.message;return null}}
@@ -244,7 +246,7 @@ async function adjustLives(delta){
 }
 function hearts(lives,total,animate=false){
  total=Math.min(10,Math.max(1,total||3));lives=Math.max(0,Math.min(total,lives));
- return `<div class="lives-hearts" role="img" aria-label="${lives} of ${total} lives remaining" style="--heart-columns:${Math.min(5,total)}">${Array.from({length:total},(_,i)=>`<span aria-hidden="true" class="life-heart${i>=lives?' lost':''}${animate&&i===lives?' just-lost':''}">&#9829;&#65038;</span>`).join('')}</div>`;
+ return `<div class="lives-hearts" role="img" aria-label="${lives} of ${total} lives remaining" style="--heart-columns:${Math.min(5,total)}">${Array.from({length:total},(_,i)=>`<span aria-hidden="true" class="life-heart${i>=lives?' lost':''}${animate&&i===lives?' just-lost':''}"></span>`).join('')}</div>`;
 }
 function tone(at,hz,len,type='sine',gain=.09,end=hz){
  const o=audioContext.createOscillator(),g=audioContext.createGain();o.type=type;o.frequency.setValueAtTime(hz,at);o.frequency.exponentialRampToValueAtTime(end,at+len);g.gain.setValueAtTime(.0001,at);g.gain.exponentialRampToValueAtTime(gain,at+.012);g.gain.exponentialRampToValueAtTime(.0001,at+len);o.connect(g);g.connect(audioContext.destination);o.start(at);o.stop(at+len+.02)
@@ -401,7 +403,7 @@ function show(s){
   if(s.phase==='results'){const finalRound=s.game==='picture'?s.round>=10:s.winners.length<=1;h+=`<div class="next-timer">${finalRound?'Final results':'Next round'} in a moment<div class="reveal-track"><i style="--remaining:${Math.max(30,s.results_next_in_ms||0)}ms"></i></div></div>`;}
   else h+=btn('Return home','leaveRoom()');
  }
- let roster=`<section class="players-panel"><div class="players-heading">${s.phase==='lobby'?`${onlineCount} connected player${onlineCount===1?'':'s'}`:'Players'}</div><div class="player-grid">${Object.keys(players).map(k=>playerCard(k,s.phase!=='lobby'||s.game==='repeat')).join('')}</div></section>`;
+ let roster=`<section class="players-panel"><div class="players-heading">${s.phase==='lobby'?`${onlineCount} connected player${onlineCount===1?'':'s'}`:'Players'}</div><div class="player-grid${s.game==='repeat'?' repeat-grid':''}">${Object.keys(players).map(k=>playerCard(k,s.phase!=='lobby'||s.game==='repeat')).join('')}</div></section>`;
  if(s.phase==='lobby'&&!Object.keys(players).length)roster='';
  app.innerHTML=`<div class="room-stage">${h}</div><div class="room-footer">${roster}${btn('Leave room','leaveRoom()','secondary leave-button')}</div>`;
  if(photoPhase)renderPhotoFrame();
