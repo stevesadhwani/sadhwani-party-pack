@@ -1,23 +1,125 @@
 <!doctype html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Sadhwani Party Pack</title><style>
-*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at top,#34306c,#101126 65%);color:#fff;font:18px system-ui;min-height:100vh}main{max-width:1000px;margin:auto;padding:24px}header{display:flex;justify-content:space-between;align-items:center;color:#b9b7ed;letter-spacing:2px;font-weight:800}h1{font-size:clamp(38px,7vw,80px);line-height:1;margin:35px 0}h2{font-size:clamp(24px,4vw,42px)}button,input,select{font:inherit;border-radius:14px;padding:14px;border:0;margin:5px 0}button{background:#b9ff64;color:#172018;font-weight:800;cursor:pointer}button.secondary{background:#373858;color:white}input,select{background:#242542;color:white;border:1px solid #7776a2;width:100%}section{background:#ffffff0b;border:1px solid #ffffff22;border-radius:24px;padding:22px;margin:18px 0}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px}.tile{background:#272846;border-radius:18px;padding:18px;overflow-wrap:anywhere}.code{font-size:28px;color:#b9ff64}.muted{color:#b9b7d5}img{width:100%;max-height:58vh;object-fit:contain;border-radius:12px}.reveal{animation:pop .65s both;text-align:center;font-size:clamp(30px,6vw,70px)}@keyframes pop{from{opacity:0;transform:scale(.8)}to{opacity:1;transform:scale(1)}}#error{color:#ff9b9b}button:disabled{opacity:.5;cursor:not-allowed}.host-badge{display:inline-block;background:#b9ff64;color:#172018;font-size:.76em;line-height:1.25;font-weight:800;padding:4px 9px;border-radius:7px;vertical-align:middle}.start-panel{border-color:#b9ff64;background:#b9ff6410}.start-panel h2{margin:0 0 8px;font-size:clamp(21px,3vw,28px)}.start-panel p{margin:8px 0}.start-button{width:100%;font-size:clamp(20px,4vw,30px);padding:18px;margin-top:12px} .host-status{overflow-wrap:anywhere} header{gap:10px;flex-wrap:wrap} .tag{display:inline-block;padding:5px 10px;background:#39395d;border-radius:10px;margin:4px} </style></head><body><main><header><span>SADHWANI PARTY PACK</span><span id="code" class="code"></span></header><div id="error"></div><div id="app"></div></main><script>
-const $=id=>document.getElementById(id), app=$('app');let session=JSON.parse(localStorage.getItem('partySession')||'null'), state, last='', busy=false, polling=false;const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));const btn=(s,a,cl='')=>`<button class="${cl}" onclick="${a}">${s}</button>`;const title=g=>g==='picture'?'Picture This':'No Repeats';
+:root{color-scheme:dark;--bg:#111226;--panel:#23243f;--panel-raised:#30314f;--lime:#b9ff64;--ink:#f7f7ff;--muted:#b9b7d5;--line:#ffffff20}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(ellipse at top,#34306c,var(--bg) 65%);color:var(--ink);font:17px system-ui,sans-serif;min-height:100vh}
+main{max-width:1080px;margin:auto;padding:0 24px 32px}
+header{position:sticky;top:0;z-index:5;display:flex;justify-content:space-between;align-items:center;gap:12px;padding:17px 0;background:#15162bec;border-bottom:1px solid var(--line);backdrop-filter:blur(12px)}
+.brand{font-size:clamp(12px,1.8vw,18px);color:#c4c3eb;letter-spacing:.085em;font-weight:850;line-height:1.2;max-width:190px}
+.header-right{display:flex;align-items:flex-end;gap:6px 12px;flex-wrap:wrap;justify-content:flex-end}
+.code{font-size:clamp(18px,3vw,28px);color:var(--lime);font-weight:900;letter-spacing:.045em;white-space:nowrap;font-variant-numeric:tabular-nums}
+.host-indicator{color:var(--lime);font-size:10px;letter-spacing:.12em;line-height:1;font-weight:900;border:1px solid #b9ff645e;background:#b9ff6415;border-radius:6px;padding:6px 8px;white-space:nowrap;align-self:center}
+.host-indicator::before{content:"";width:6px;height:6px;background:var(--lime);border-radius:1px;display:inline-block;margin-right:5px;transform:rotate(45deg);vertical-align:1px}.host-indicator[hidden]{display:none}
+h1{font-size:clamp(38px,7vw,76px);line-height:1.04;margin:28px 0}h2{font-size:clamp(23px,4vw,40px);line-height:1.22;margin:20px 0 14px;overflow-wrap:anywhere}p{line-height:1.5}
+button,input,select{font:inherit;border-radius:12px;padding:14px;border:0;margin:0;min-width:0}
+button{background:var(--lime);color:#172018;font-weight:800;cursor:pointer;min-height:48px;line-height:1.25}
+button.secondary{background:#373858;color:var(--ink)}button.outline{background:transparent;color:var(--ink);border:1px solid #8887b0}
+button:disabled{opacity:.5;cursor:not-allowed}button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #e1ffba;outline-offset:3px}
+input,select{background:#242542;color:var(--ink);border:1px solid #7776a2;width:100%;margin:7px 0}
+#app>section,#app>.grid{margin-top:18px;margin-bottom:18px}
+section{background:#ffffff0a;border:1px solid var(--line);border-radius:20px;padding:20px;margin:16px 0}
+hr{border:0;border-top:1px solid var(--line);margin:24px 0}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:14px}
+.tile{background:#272846;border-radius:16px;padding:16px;min-width:0;overflow-wrap:anywhere}
+.muted{color:var(--muted)}
+.round-label{font-size:14px;font-weight:750;letter-spacing:.075em;color:var(--muted);text-transform:uppercase;margin:18px 0 12px}
+.prompt{font-size:clamp(23px,3.6vw,36px);font-weight:800;line-height:1.23;margin:8px 0 18px;overflow-wrap:anywhere}
+.prompt-context{border-left:3px solid #b9ff646e;padding:4px 0 4px 13px;color:#e2e1f5;font-size:clamp(16px,2.7vw,22px);line-height:1.4;margin:12px 0 20px;overflow-wrap:anywhere}
+.progress{display:flex;align-items:center;gap:14px;padding:15px 18px}
+.progress strong{font-size:22px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.track{height:6px;border-radius:5px;background:#ffffff1f;flex:1;overflow:hidden}.track>i{height:100%;display:block;background:var(--lime);border-radius:5px}
+.submission-controls{display:grid;gap:10px;margin:18px 0}.submission-controls input{margin:0}.submission-controls button{width:100%}
+.host-actions{display:grid;gap:10px;padding:14px;border:1px solid var(--line);border-radius:16px;background:#1011265e;margin:18px 0}
+.control-label{font-size:11px;font-weight:800;color:var(--muted);letter-spacing:.1em;text-transform:uppercase}
+.action-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,138px),1fr));gap:10px}
+.action-row button{min-width:0;overflow-wrap:anywhere;font-size:15px}
+.start-panel{border-color:#b9ff646e;background:#b9ff6410}.start-panel h2{margin:0 0 8px;font-size:clamp(21px,3vw,28px)}.start-panel p{margin:8px 0}
+.start-button{width:100%;font-size:clamp(20px,4vw,30px);padding:18px;margin-top:12px}
+.host-badge{display:inline-block;background:var(--lime);color:#172018;font-size:9px;letter-spacing:.05em;line-height:1;font-weight:900;padding:4px 5px;border-radius:4px;white-space:nowrap;flex:none}
+.players-panel{padding:15px 16px 16px}.players-heading{font-size:13px;font-weight:750;color:var(--muted);margin-bottom:12px;letter-spacing:.025em}
+.player-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:8px}
+.player-card{position:relative;display:flex;align-items:center;justify-content:space-between;gap:12px;background:#32334e;border-radius:9px;padding:10px 10px 10px 13px;min-width:0;overflow:hidden}
+.player-card.is-host:before{content:"";position:absolute;left:0;top:9px;bottom:9px;width:3px;border-radius:0 3px 3px 0;background:var(--lime)}
+.player-identity{min-width:0;display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+.player-name{font-size:15px;font-weight:650;overflow-wrap:anywhere;min-width:0}
+.player-offline{color:#c6abc3;font-size:11px;font-weight:600}
+.player-score{display:flex;align-items:baseline;gap:4px;white-space:nowrap;flex:none;padding:5px 8px;background:#17192e;border-radius:7px;color:#e7fb9b}
+.player-score strong{font-size:23px;line-height:1;font-weight:900;font-variant-numeric:tabular-nums}.player-score small{font-size:10px;letter-spacing:.045em;color:#c8d6a5;font-weight:750;text-transform:uppercase}
+img{width:100%;max-height:58vh;object-fit:contain;border-radius:12px;display:block}
+.reveal{animation:pop .45s both;text-align:center;font-size:clamp(30px,6vw,70px)}
+.reveal-counter{display:flex;align-items:center;justify-content:space-between;gap:12px;color:var(--muted);font-weight:650}.reveal-counter small{font-size:12px;font-weight:500}
+@keyframes pop{from{opacity:.2;transform:scale(.96)}to{opacity:1;transform:scale(1)}}
+.vote-tile{display:flex;flex-direction:column;gap:12px}.vote-tile button{width:100%;margin-top:auto}.entry-label{margin:0;color:#e5e4f7;font-size:14px;font-weight:700}
+.result-line{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:12px;font-weight:700}
+.leave-button{font-size:14px;min-height:42px;padding:10px 14px;margin-top:8px}
+#error{color:#ff9b9b;font-size:14px}
+@media(max-width:540px){main{padding-inline:16px}.header-right{gap:5px 7px}.brand{max-width:130px}.host-indicator{padding:5px 6px;font-size:9px}header{padding:13px 0}section{padding:15px}.grid{gap:10px}.tile{padding:12px}.player-grid{grid-template-columns:1fr}.action-row{grid-template-columns:repeat(2,minmax(0,1fr))}.action-row:has(>button:only-child){grid-template-columns:1fr}.action-row button{padding:12px 8px;min-height:50px}.prompt{margin-bottom:16px}.reveal{padding:12px}}
+@media(prefers-reduced-motion:reduce){.reveal{animation:none}}
+</style></head><body><main><header><span class="brand">SADHWANI PARTY PACK</span><div class="header-right"><span id="code" class="code"></span><span id="host-indicator" class="host-indicator" hidden>HOST</span></div></header><div id="error"></div><div id="app"></div></main><script>
+const $=id=>document.getElementById(id), app=$('app');let session=JSON.parse(localStorage.getItem('partySession')||'null'), state, last='', busy=false, polling=false, revealTimer=null;const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));const btn=(s,a,cl='')=>`<button type="button" class="${cl}" onclick="${a}">${s}</button>`;const title=g=>g==='picture'?'Picture This':'No Repeats';
 async function api(action,data={}){try{let res=await fetch('/api/'+action,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...session,...data})}),v=await res.json();if(v.error){if(action==='state'&&['Room not found','Reconnect using your original browser'].includes(v.error)){home();$('error').textContent='That room has ended. Create or join a new room.';return null;}throw Error(v.error);}$('error').textContent='';return v}catch(e){$('error').textContent=e.message;return null}}
-function home(){session=null;state=null;last='';localStorage.removeItem('partySession');$('code').textContent='';app.innerHTML=`<h1>Game night.<br>Made ridiculous.</h1><section><h2>Choose your game</h2><select id="game"><option value="picture">Picture This - image showdown</option><option value="repeat">No Repeats - survival trivia</option></select>${btn('Create TV room','create()')}<hr><h2>Join on your phone</h2><input id="room" placeholder="Room code" maxlength="5" style="text-transform:uppercase"><input id="name" placeholder="Your nickname" maxlength="30">${btn('Join game','join()')}</section>`}
+function home(){clearTimeout(revealTimer);session=null;state=null;last='';$('host-indicator').hidden=true;localStorage.removeItem('partySession');$('code').textContent='';app.innerHTML=`<h1>Game night.<br>Made ridiculous.</h1><section><h2>Choose your game</h2><select id="game"><option value="picture">Picture This - image showdown</option><option value="repeat">No Repeats - survival trivia</option></select>${btn('Create TV room','create()')}<hr><h2>Join on your phone</h2><input id="room" placeholder="Room code" maxlength="5" style="text-transform:uppercase"><input id="name" placeholder="Your nickname" maxlength="30">${btn('Join game','join()')}</section>`}
 async function create(){let v=await api('create',{game:$('game').value});if(v)save({...v,screen:true})}async function join(){let v=await api('join',{game:$('game').value,code:$('room').value.trim().toUpperCase(),name:$('name').value});if(v)save({...v,screen:false})}function save(v){session=v;localStorage.setItem('partySession',JSON.stringify(v));last='';poll()}async function act(a,d={}){if(busy)return;busy=true;let v=await api(a,d);busy=false;if(v)show(v)}async function poll(){if(!session||busy||polling)return;let current=session;polling=true;let v=await api('state');polling=false;if(v&&session===current&&!busy)show(v)}setInterval(poll,1200);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)poll()});
 window.addEventListener('online',poll);
 async function leaveRoom(){if(busy)return;busy=true;if(session&&!session.screen)await api('leave');busy=false;home()}
-function answer(v,g){return g==='picture'?`<img src="${esc(v)}" alt="Player submission">`:esc(v)}function show(s){state=s;let signature=JSON.stringify({...s,players:Object.fromEntries(Object.entries(s.players).map(([k,v])=>[k,{...v,seen:0}]))});if(signature===last)return;let old=$('textanswer')?.value;let oldfile=$('file')?.files[0];last=signature;$('code').textContent='ROOM '+s.code;let tv=session.screen,host=s.me===s.host&&!tv,players=s.players, name=k=>esc(players[k]?.name), control=(label,action)=>host?btn(label,action):'', onlineCount=Object.values(players).filter(p=>p.online).length, hostBadge=k=>k===s.host?' <span class="host-badge">HOST</span>':'', h=`<p class="muted">${title(s.game)} | ${s.phase==='lobby'?'Lobby':'Round '+s.round+(s.game==='picture'?' / 10':'')}</p>`;
-h+=`<p class="host-status muted">${host?'You are the host.':s.host?'Host: '+name(s.host):'Waiting for a connected host.'}</p>`;
-if(s.phase==='lobby'){
- h+=`<h1>Join the party</h1>${tv?`<p>Open <b>${esc(location.host)}</b> on your phone and enter room <b>${s.code}</b>.</p>`:host?'':'<p>You are in! Keep this page open and wait for the host to start.</p>'}<p class="muted">${onlineCount} connected player${onlineCount===1?'':'s'}</p>`;
- if(host)h+=`<section class="start-panel"><h2>You control the game</h2><p>${onlineCount>=2?'Everyone ready? Start whenever you like.':'Waiting for at least 2 connected players.'}</p><button class="start-button" onclick="act('start')" ${onlineCount<2?'disabled':''}>Start Game</button></section>`;
- else h+=`<section><h2>${s.host?'Waiting for '+name(s.host)+' to start':'Waiting for players'}</h2><p>${s.host?'The host can start the game on their phone.':'The first connected player becomes the host.'}</p></section>`;
- h+=`<div class="grid">${Object.keys(players).map(k=>`<div class="tile">${name(k)}${hostBadge(k)}${players[k].online?'':' <span class="muted">(Offline)</span>'}</div>`).join('')}</div>`;
+function answer(v,g){return g==='picture'?`<img src="${esc(v)}" alt="Player submission">`:esc(v)}
+function scheduleReveal(s){
+ clearTimeout(revealTimer);
+ if(s.game==='picture'&&s.phase==='reveal'&&Number.isFinite(s.reveal_next_in_ms)){
+  // Refresh near the shared server boundary as well as on regular heartbeats.
+  revealTimer=setTimeout(poll,Math.max(40,s.reveal_next_in_ms+45));
+ }
 }
-if(s.phase==='submit'){h+=`<h2>${esc(s.prompt)}</h2><section>${s.submitted.length} / ${Object.keys(players).length} submissions</section>`;if(!tv){if(s.submitted.includes(s.me))h+='<h2>Submission locked in!</h2>';else h+=s.game==='picture'?`<input id="file" type="file" accept="image/*">${btn('Submit image','upload()')}`:`<input id="textanswer" maxlength="150" placeholder="Your answer">${btn('Lock in answer',"act('submit',{value:$('textanswer').value})")}`;}h+=control('Skip prompt',"act('skip')")+control('Go to judging',"act('force')")}
-if(s.phase==='reveal'){let k=s.order[s.index];h+=`<h2>${esc(s.prompt)}</h2><p>Reveal ${s.index+1} of ${s.order.length}</p><section class="reveal" key="${k}">${answer(s.answers[k],s.game)}${s.game==='repeat'?`<p class="muted">${name(k)}</p>`:''}</section>${control('Next reveal',"act('advance')")}`}
-if(s.phase==='judge'){h+=`<h2>${s.game==='picture'?'Vote for your favorite':'Check for repeats'}</h2><div class="grid">${s.order.map((k,i)=>`<div class="tile">${answer(s.answers[k],s.game)}${s.game==='picture'?`<p>Entry ${i+1}</p>${!tv&&k!==s.me&&!s.myvote?btn('Vote',`act('vote',{target:'${k}'})`):s.myvote===k?'Your vote':k===s.me?'Your entry':''}`:`<p>${name(k)} ${s.marked.includes(k)?'Loses life':''}</p>${host?btn('Toggle penalty',`act('mark',{target:'${k}'})`):''}`}</div>`).join('')}</div>${control(s.game==='picture'?'Close voting':'Confirm penalties',"act('finish')")}`}
-if(s.phase==='results'||s.phase==='end'){h+=`<h1>${s.phase==='end'?'Champion!':s.game==='picture'?'Round results':s.tie?'Everyone survives!':'Survival update'}</h1>`;if(s.game==='picture'||s.phase==='end')h+=`<h2>${s.winners.map(name).join(' & ')||'No winner'}</h2>`;if(s.game==='picture'&&s.phase==='results')h+=`<div class="grid">${s.order.map(k=>`<div class="tile">${answer(s.answers[k],s.game)}<p>${name(k)} | ${s.counts[k]} votes</p></div>`).join('')}</div>`;if(s.phase==='results')h+=control('Continue',"act('next')");else h+=btn('Return home','leaveRoom()')}
-h+=`<section><div class="muted">Players</div>${Object.keys(players).map(k=>`<span class="tag">${name(k)}${hostBadge(k)} ${s.game==='picture'?players[k].score+' pts':players[k].lives+' lives'} ${players[k].online?'':'| Offline'}</span>`).join('')}</section>${btn('Leave room','leaveRoom()','secondary')}`;app.innerHTML=h;if(old&&$('textanswer'))$('textanswer').value=old;if(oldfile&&$('file')){let dt=new DataTransfer();dt.items.add(oldfile);$('file').files=dt.files}}
+function show(s){
+ state=s;scheduleReveal(s);
+ let signature=JSON.stringify({...s,reveal_next_in_ms:undefined,players:Object.fromEntries(Object.entries(s.players).map(([k,v])=>[k,{...v,seen:0}]))});
+ if(signature===last)return;
+ let old=$('textanswer')?.value,oldfile=$('file')?.files[0];last=signature;
+ $('code').textContent='ROOM '+s.code;
+ let tv=session.screen,host=s.me===s.host&&!tv,players=s.players, name=k=>esc(players[k]?.name), onlineCount=Object.values(players).filter(p=>p.online).length;
+ $('host-indicator').hidden=!host;
+ const hostBadge=k=>k===s.host?'<span class="host-badge">HOST</span>':'';
+ const hostActions=(buttons,label='Round controls')=>host?`<div class="host-actions"><div class="control-label">${label}</div><div class="action-row">${buttons}</div></div>`:'';
+ const playerIdentity=k=>`<div class="player-identity">${hostBadge(k)}<span class="player-name">${name(k)}</span>${players[k].online?'':'<span class="player-offline">Offline</span>'}</div>`;
+ const score=k=>`<div class="player-score"><strong>${s.game==='picture'?players[k].score:players[k].lives}</strong><small>${s.game==='picture'?'PTS':players[k].lives===1?'LIFE':'LIVES'}</small></div>`;
+ const playerCard=(k,withScore=true)=>`<div class="player-card${k===s.host?' is-host':''}">${playerIdentity(k)}${withScore?score(k):''}</div>`;
+ const promptContext=()=>`<div class="prompt-context">${esc(s.prompt)}</div>`;
+ let h=`<p class="round-label">${s.phase==='lobby'?title(s.game)+' | Lobby':'Round '+s.round+(s.game==='picture'?' / 10':'')}</p>`;
+ if(s.phase==='lobby'){
+  h+=`<h1>Join the party</h1>${tv?`<p>Open <b>${esc(location.host)}</b> on your phone and enter room <b>${s.code}</b>.</p>`:host?'':'<p>You are in! Keep this page open and wait for the host to start.</p>'}<p class="muted">${onlineCount} connected player${onlineCount===1?'':'s'}</p>`;
+  if(host)h+=`<section class="start-panel"><h2>Ready to start?</h2><p>${onlineCount>=2?'Start when everyone is in.':'Waiting for at least 2 connected players.'}</p><button class="start-button" onclick="act('start')" ${onlineCount<2?'disabled':''}>Start Game</button></section>`;
+  else h+=`<section><h2>${s.host?'Waiting for '+name(s.host)+' to start':'Waiting for players'}</h2><p>${s.host?'The host can start the game on their phone.':'The first connected player becomes the host.'}</p></section>`;
+  h+=`<div class="player-grid">${Object.keys(players).map(k=>playerCard(k,false)).join('')}</div>`;
+ }
+ if(s.phase==='submit'){
+  const total=Object.keys(players).length,submitted=s.submitted.length;
+  h+=`<h2 class="prompt">${esc(s.prompt)}</h2><section class="progress"><strong>${submitted} / ${total}</strong><span class="muted">Submissions</span><div class="track"><i style="width:${total?submitted/total*100:0}%"></i></div></section>`;
+  if(!tv){
+   if(s.submitted.includes(s.me))h+='<section><strong>Submission locked in!</strong></section>';
+   else h+=s.game==='picture'?`<div class="submission-controls"><input id="file" type="file" accept="image/*">${btn('Submit image','upload()')}</div>`:`<div class="submission-controls"><input id="textanswer" maxlength="150" placeholder="Your answer">${btn('Lock in answer',"act('submit',{value:$('textanswer').value})")}</div>`;
+  }
+  h+=hostActions(btn('Skip prompt',"act('skip')",'outline')+btn('Go to judging',"act('force')",'secondary'));
+ }
+ if(s.phase==='reveal'){
+  let k=s.order[s.index];
+  h+=`<h2 class="prompt">${esc(s.prompt)}</h2><div class="reveal-counter"><span>Reveal ${s.index+1} of ${s.order.length}</span>${s.game==='picture'?'<small>Automatic reveals</small>':''}</div><section class="reveal">${answer(s.answers[k],s.game)}${s.game==='repeat'?`<p class="muted">${name(k)}</p>`:''}</section>`;
+  if(s.game==='repeat')h+=hostActions(btn('Next reveal',"act('advance')"));
+ }
+ if(s.phase==='judge'){
+  h+=`<h2>${s.game==='picture'?'Vote for your favorite':'Check for repeats'}</h2>${promptContext()}<div class="grid">${s.order.map((k,i)=>`<div class="tile vote-tile">${answer(s.answers[k],s.game)}${s.game==='picture'?`<p class="entry-label">Entry ${i+1}</p>${!tv&&k!==s.me&&!s.myvote?btn('Vote',`act('vote',{target:'${k}'})`):s.myvote===k?'Your vote':k===s.me?'Your entry':''}`:`<p>${name(k)} ${s.marked.includes(k)?'Loses life':''}</p>${host?btn('Toggle penalty',`act('mark',{target:'${k}'})`,'secondary'):''}`}</div>`).join('')}</div>`;
+  h+=hostActions(btn(s.game==='picture'?'Close voting':'Confirm penalties',"act('finish')",s.game==='picture'?'secondary':''));
+ }
+ if(s.phase==='results'||s.phase==='end'){
+  h+=`<h1>${s.phase==='end'?'Champion!':s.game==='picture'?'Round results':s.tie?'Everyone survives!':'Survival update'}</h1>`;
+  if(s.game==='picture'||s.phase==='end')h+=`<h2>${s.winners.map(name).join(' & ')||'No winner'}</h2>`;
+  if(s.game==='picture'&&s.phase==='results')h+=`${promptContext()}<div class="grid">${s.order.map(k=>`<div class="tile">${answer(s.answers[k],s.game)}<div class="result-line"><span>${name(k)}</span><div class="player-score"><strong>${s.counts[k]}</strong><small>${s.counts[k]===1?'Vote':'Votes'}</small></div></div></div>`).join('')}</div>`;
+  if(s.phase==='results')h+=hostActions(btn('Continue',"act('next')"));
+  else h+=btn('Return home','leaveRoom()');
+ }
+ if(s.phase!=='lobby')h+=`<section class="players-panel"><div class="players-heading">Players</div><div class="player-grid">${Object.keys(players).map(k=>playerCard(k)).join('')}</div></section>`;
+ h+=btn('Leave room','leaveRoom()','secondary leave-button');
+ app.innerHTML=h;
+ if(old&&$('textanswer'))$('textanswer').value=old;
+ if(oldfile&&$('file')){let dt=new DataTransfer();dt.items.add(oldfile);$('file').files=dt.files}
+}
 async function upload(){let f=$('file').files[0];if(!f)return;try{let im=await createImageBitmap(f),c=document.createElement('canvas'),scale=Math.min(1,1400/Math.max(im.width,im.height));c.width=im.width*scale;c.height=im.height*scale;c.getContext('2d').drawImage(im,0,0,c.width,c.height);act('submit',{value:c.toDataURL('image/jpeg',.85)})}catch(e){$('error').textContent='Could not read image. Try JPEG or PNG.'}}if(session)poll();else home();</script></body></html>

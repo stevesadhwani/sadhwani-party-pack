@@ -4,17 +4,25 @@ from pathlib import Path
 os.chdir(Path(__file__).parent/'public')
 BANK=json.load(open('prompts.json', encoding='utf-8')); rooms={}; lock=threading.RLock()
 HOST_TIMEOUT = 15  # seconds without a player heartbeat
+PHOTO_REVEAL_SECONDS = 4
 def token(): return secrets.token_urlsafe(24)
 def norm(s): return re.sub(r'[^\w]','',unicodedata.normalize('NFKD',s).casefold())
 def prompt(r):
  if not r['deck']: r['deck']=random.sample(BANK[r['game']],len(BANK[r['game']]))
- r['prompt']=r['deck'].pop(); r['answers']={}; r['votes']={}; r['order']=[]; r['index']=0; r['marked']=[]; r['phase']='submit'
+ r['prompt']=r['deck'].pop(); r['answers']={}; r['votes']={}; r['order']=[]; r['index']=0; r['marked']=[]; r['phase']='submit'; r.pop('reveal_started',None)
 def reveal(r):
  r['order']=list(r['answers']); random.shuffle(r['order']); r['index']=0; r['phase']='reveal' if r['order'] else 'judge'
+ if r['game']=='picture' and r['order']:r['reveal_started']=time.monotonic()
  if r['game']=='repeat':
   groups={}
   for p,a in r['answers'].items(): groups.setdefault(norm(a),[]).append(p)
   r['marked']=[p for g in groups.values() if len(g)>1 for p in g]
+def tick_photo_reveal(r):
+ # Server-authoritative timeline, independent of the host or client clocks.
+ if r['game']!='picture' or r['phase']!='reveal':return
+ elapsed=max(0,time.monotonic()-r['reveal_started'])
+ r['index']=min(len(r['order']),int(elapsed/PHOTO_REVEAL_SECONDS))
+ if r['index']>=len(r['order']):r['phase']='judge'
 def finish(r):
  if r['game']=='picture':
   counts={p:0 for p in r['answers']}
@@ -42,8 +50,13 @@ def elect_host(r):
  r['host'] = next((k for k,v in r['players'].items() if online(v, now)), None)
 
 def view(r,p):
- d={k:v for k,v in r.items() if k not in ('deck','screen','answers','votes','players')}; d['players']={k:{**{x:y for x,y in v.items() if x!='secret'},'online':online(v)} for k,v in r['players'].items()}; d['me']=p; d['submitted']=list(r['answers']); d['voted']=list(r['votes']); d['mine']=r['answers'].get(p); d['myvote']=r['votes'].get(p)
- visible=r['order'][:r['index']+1] if r['phase']=='reveal' else r['order'] if r['phase'] in ('judge','results','end') else []
+ d={k:v for k,v in r.items() if k not in ('deck','screen','answers','votes','players','reveal_started')}; d['players']={k:{**{x:y for x,y in v.items() if x!='secret'},'online':online(v)} for k,v in r['players'].items()}; d['me']=p; d['submitted']=list(r['answers']); d['voted']=list(r['votes']); d['mine']=r['answers'].get(p); d['myvote']=r['votes'].get(p)
+ if r['phase']=='reveal' and r['game']=='picture':
+  visible=r['order'][r['index']:r['index']+1]
+  elapsed=time.monotonic()-r['reveal_started']
+  d['reveal_next_in_ms']=max(0,round(((r['index']+1)*PHOTO_REVEAL_SECONDS-elapsed)*1000))
+ else:
+  visible=r['order'][:r['index']+1] if r['phase']=='reveal' else r['order'] if r['phase'] in ('judge','results','end') else []
  d['answers']={k:r['answers'][k] for k in visible}; return d
 class Handler(SimpleHTTPRequestHandler):
  def guess_type(self, path):
@@ -68,7 +81,7 @@ class Handler(SimpleHTTPRequestHandler):
      if action=='join':
       assert r['phase']=='lobby','Game already started; use your original device to reconnect'; assert a.get('game')==r['game'],'Wrong game'; name=a['name'].strip()[:30]; assert name,'Enter a name'; assert not any(v['name'].casefold()==name.casefold() for v in r['players'].values()),'Name already taken'; p=secrets.token_hex(8); secret=token(); r['players'][p]={'secret':secret,'name':name,'score':0,'lives':3,'seen':time.time()}; elect_host(r); out={'key':secret,'code':r['code']}
      else:
-      assert screen or p in r['players'],'Reconnect using your original browser'; phase=r['phase'];
+      assert screen or p in r['players'],'Reconnect using your original browser'; tick_photo_reveal(r); phase=r['phase'];
       # Elect before refreshing a returning former host, so it cannot
       # invalidate an already-due handover to another connected player.
       elect_host(r)
@@ -87,7 +100,7 @@ class Handler(SimpleHTTPRequestHandler):
       elif action=='force':
        assert host and phase=='submit'; reveal(r)
       elif action=='advance':
-       assert host and phase=='reveal'; r['index']+=1
+       assert host and phase=='reveal' and r['game']=='repeat','Photo reveals advance automatically'; r['index']+=1
        if r['index']>=len(r['order']):r['phase']='judge'
       elif action=='vote':
        assert not screen and phase=='judge' and r['game']=='picture'; target=a['target']; assert target in r['answers'] and target!=p; r['votes'][p]=target
