@@ -5,7 +5,8 @@ nodes['photo-slot']=fakeNode();
 let time=1000;const soundStarts=[];
 const duration=JSON.parse(fs.readFileSync(require('node:path').join(__dirname,'public/audio/cues/durations.json'),'utf8'));
 const stubCtx={state:'running',currentTime:10,destination:{},decodeAudioData:b=>Promise.resolve({name:b.name,duration:duration[b.name]}),createBufferSource(){return{connect(){},stop(){},disconnect(){},start(at,offset){soundStarts.push({name:this.buffer.name,at,offset})}}},createGain(){return{gain:{value:1},connect(){},disconnect(){}}},createAnalyser(){return{fftSize:256,connect(){},disconnect(){}}}};
-const js=fs.readFileSync(require('node:path').join(__dirname,'public/index.html'),'utf8').split('<script>')[1].split('</script>')[0],ctx=vm.createContext({document:{addEventListener(){},getElementById:id=>nodes[id]||null,body:{dataset:{},classList:{toggle(){},remove(){}}},createElement:fakeNode,querySelectorAll:()=>[]},window:{addEventListener(){}},localStorage:{getItem(){return null},removeItem(){},setItem(){}},location:{host:'example.com'},setInterval(){},setTimeout(){return 1},clearTimeout(){},performance:{now:()=>time},console,Image:function(){},Object,fetch:url=>Promise.resolve({ok:true,arrayBuffer:()=>Promise.resolve({name:url.split('/').at(-1).replace('.mp3','')})})});
+const html=fs.readFileSync(require('node:path').join(__dirname,'public/index.html'),'utf8');
+const js=html.split('<script>')[1].split('</script>')[0],ctx=vm.createContext({document:{addEventListener(){},getElementById:id=>nodes[id]||null,body:{dataset:{},classList:{toggle(){},remove(){}}},createElement:fakeNode,querySelectorAll:()=>[]},window:{addEventListener(){}},localStorage:{getItem(){return null},removeItem(){},setItem(){}},location:{host:'example.com'},setInterval(){},setTimeout(){return 1},clearTimeout(){},performance:{now:()=>time},console,Image:function(){},Object,fetch:url=>Promise.resolve({ok:true,arrayBuffer:()=>Promise.resolve({name:url.split('/').at(-1).replace('.mp3','')})})});
 vm.runInContext(js,ctx);ctx.stubCtx=stubCtx;vm.runInContext('session={screen:true};audioContext=stubCtx;soundEnabled=true;eventCursor=0;primeCues()',ctx);
 const drain=()=>new Promise(r=>setImmediate(r));
 const p={a:{name:'Steven',character:'trout',online:true,lives:3,score:0},b:{name:'Alex',character:'bette',online:true,lives:3,score:0},c:{name:'Jamie',character:'mole',online:true,lives:3,score:0}};
@@ -177,6 +178,14 @@ async function run(s,screen=true){ctx.snap=s;ctx.isTV=screen;vm.runInContext('se
  const hands=Object.fromEntries(Object.keys(tablePlayers).map((k,i)=>[k,{chips:950,status:'playing',hands:[{cards:i===0?['8S','8H']:['KS','9C'],bet:50,status:'playing',total:i===0?16:19,soft:false,outcome:null,net:null}]}]));
  const playing={...b,seats:hands,dealer:['6D',null],dealer_total:6,dealer_hidden:true,turn:'seat0',turn_hand:0,version:2,ready_count:5,bet_count:5,moves:[]};
  h=await run({...bjBase,phase:'bj_play',blackjack:playing});
+ // TV cards lead the transparent seat; identity is the last child.
+ const activeTVSeat=h.match(/<article class="bj-seat active" data-seat="seat0">([\s\S]*?)<\/article>/)[1];
+ assert(activeTVSeat.indexOf('bj-seat-hands')<activeTVSeat.indexOf('bj-seat-finances'));
+ assert(activeTVSeat.indexOf('bj-seat-finances')<activeTVSeat.indexOf('bj-seat-identity'));
+ assert(activeTVSeat.endsWith('Guest 0</strong></div>'));
+ // The positioned seat layer must be exactly the art height in Chromium.
+ assert(/\.bj-table-arc \.bj-seats\{[^}]*height:100%[^}]*align-self:stretch/.test(html));
+ assert(/\.bj-table-arc \.bj-seat\.empty\{[^}]*border:0[^}]*background:transparent[^}]*box-shadow:none/.test(html));
  assert.equal((h.match(/data-seat=/g)||[]).length,5);assert.equal((h.match(/Total bet 50/g)||[]).length,5);assert(h.includes('bj-card back'));assert(h.includes('Guest 4'));assert(h.includes('YOUR TURN'));assert(!h.includes('bjMove('));
  h=await run({...bjBase,phase:'bj_play',me:'seat0',blackjack:{...playing,seats:{seat0:hands.seat0},moves:['hit','stand','double','split']}},false);
  assert(h.includes('bj-play-actions'));assert(h.includes('6 of diamonds'));assert(h.includes('Face-down card'));assert(h.includes('Your hand'));assert(!h.includes('bj-mobile-panel'));assert(h.includes('Your turn'));assert(h.includes("bjMove('hit')"));assert(h.includes("bjMove('split')"));assert(h.includes('8 of spades'));assert(!h.includes('K of spades'));assert(!h.includes('Guest 4'));

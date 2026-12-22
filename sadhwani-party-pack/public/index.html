@@ -573,17 +573,22 @@ body[data-game="blackjack"]:not(.tv-mode) main{padding-inline:10px}
 .bj-tv-scene{width:min(100%,calc((100svh - 92px)*16/9));aspect-ratio:16/9;min-height:0;padding:0;margin:auto;display:block;container-type:inline-size;background-size:100% 100%;background-position:center}
 .bj-table-arc{position:absolute;inset:0;pointer-events:none}
 .bj-table-arc .bj-dealer-area{z-index:2;position:absolute;left:50%;top:53%;transform:translateX(-50%);margin:0;background:#082c228c;border:1px solid #e0bd7844;border-radius:10px;padding:4px 10px;gap:8px}
-.bj-table-arc .bj-seats{position:absolute;inset:0;width:100%;max-width:none;display:block;margin:0}
+/* align-self:center from the old grid shrank this positioned layer to zero
+   height in Chromium. Percent seat anchors must use the full image height. */
+.bj-table-arc .bj-seats{position:absolute;inset:0;width:100%;height:100%;max-width:none;align-self:stretch;display:block;margin:0}
 .bj-seat-position{position:absolute;left:var(--seat-x);top:var(--seat-y);width:var(--seat-width);transform:translate(-50%,-100%) rotate(var(--seat-angle));transform-origin:center bottom}
-.bj-table-arc .bj-seat{overflow:visible;min-height:0;gap:clamp(2px,.23cqw,5px);padding:clamp(4px,.47cqw,9px);border-radius:11px;background:linear-gradient(150deg,#123d31f0,#09291fec);border-color:#c6ad786e;box-shadow:0 6px 14px #00140e80}
-.bj-table-arc .bj-seat.active{border-color:#ffe188;box-shadow:0 0 0 2px #ffd56850,0 0 20px #ffd5683b;background:linear-gradient(135deg,#2d5035,#133b2f)}
-.bj-table-arc .bj-seat.champion{border-color:#f8d477;background:linear-gradient(135deg,#514b29,#16392a);box-shadow:0 0 16px #eaca646b}
-.bj-table-arc .bj-seat.empty{min-height:clamp(48px,5.3cqw,98px);background:#082c239c;border:1px dashed #d1c08d80;box-shadow:none;font-size:clamp(12px,1.15cqw,20px)}
-.bj-table-arc .bj-seat-identity .avatar-frame{width:clamp(25px,2.4cqw,48px);height:clamp(25px,2.4cqw,48px)}
+.bj-table-arc .bj-seat,.bj-table-arc .bj-seat.active,.bj-table-arc .bj-seat.champion,.bj-table-arc .bj-seat.empty{overflow:visible;min-height:0;gap:clamp(2px,.3cqw,6px);padding:0;border:0;border-radius:0;background:transparent;box-shadow:none}
+.bj-table-arc .bj-seat-identity,.bj-table-arc .bj-seat-finances,.bj-table-arc .bj-seat-state,.bj-table-arc .bj-hand-caption,.bj-table-arc .bj-seat.empty{text-shadow:0 2px 3px #00140e,0 1px 8px #00140e}
+.bj-table-arc .bj-seat.active .bj-seat-identity strong,.bj-table-arc .bj-seat.champion .bj-seat-identity strong{color:#ffe188}
+.bj-table-arc .bj-seat.active .bj-hand.current .bj-card{box-shadow:0 0 0 1px #ffda84,0 0 13px #ffd5686b,0 3px 6px #00140e80}
+.bj-table-arc .bj-seat.empty{min-height:clamp(24px,2.5cqw,48px);font-size:clamp(12px,1.15cqw,20px);opacity:.7}
+.bj-table-arc .bj-seat-identity .avatar-frame{width:clamp(28px,2.9cqw,56px);height:clamp(28px,2.9cqw,56px);background:transparent;padding:0;border:0;box-shadow:none}
 .bj-table-arc .bj-seat-identity strong{font-size:clamp(12px,1.42cqw,26px)}
 .bj-table-arc .bj-seat-bank{font-size:clamp(12px,1.33cqw,24px)}
 .bj-table-arc .bj-seat-wager,.bj-table-arc .bj-seat-state,.bj-table-arc .bj-hand-caption{font-size:clamp(10px,1.02cqw,18px)}
-.bj-table-arc .bj-hand{padding:1px;gap:2px}
+.bj-table-arc .bj-hand,.bj-table-arc .bj-hand.current{padding:1px;gap:2px;background:transparent;border:0;box-shadow:none}
+.bj-table-arc .bj-hand.just-won{animation:none}
+.bj-table-arc .bj-hand.just-won .bj-card{animation:bjWinGlow 1.2s ease-out both}
 .bj-table-arc .bj-seat-finances{gap:2px 6px}
 .bj-table-arc .bj-seat-bank,.bj-table-arc .bj-seat-wager{line-height:1.05}
 .bj-table-arc .bj-card{aspect-ratio:2.5/3.5}
@@ -619,12 +624,12 @@ body[data-game="blackjack"]:not(.tv-mode) main{padding-inline:10px}
  .tv-mode .bj-tv-scene{width:100%;aspect-ratio:auto;min-height:0;padding:34vw 6px 6px;background-size:100% auto;background-position:center top;display:flex}
  .bj-table-arc{position:relative;inset:auto;pointer-events:auto;display:flex;flex-direction:column;gap:8px}
  .bj-table-arc .bj-dealer-area{position:static;left:auto;top:auto;transform:none;align-self:center}
- .bj-table-arc .bj-seats{position:static;inset:auto;display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:7px}
+ .bj-table-arc .bj-seats{position:static;inset:auto;height:auto;display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:7px}
  .bj-seat-position{position:static;left:auto;top:auto;width:auto;transform:none}
  .bj-tv-scene .bj-table-note,.bj-tv-scene .bj-tv-foot{position:static}
 }
 @media(prefers-reduced-motion:reduce){.bj-hand.just-busted .bj-cards,.bj-hand.just-won,.bj-chip-flow .bj-chip{animation:none}.bj-payout-pop{animation:none;opacity:0}}
-@media(prefers-reduced-motion:reduce){.bj-card.new{animation:none}}
+@media(prefers-reduced-motion:reduce){.bj-card.new,.bj-table-arc .bj-hand.just-won .bj-card{animation:none}}
 
 </style></head><body><main><header><span class="brand">SADHWANI PARTY PACK</span><div class="header-right"><span id="code" class="code"></span><span id="host-indicator" class="host-indicator" hidden>HOST</span><button id="manage" class="header-tool" onclick="openManage()" hidden>Players</button><button id="music" class="header-tool" onclick="toggleMusic()" aria-pressed="false" hidden>Music off</button><button id="sound" class="header-tool" onclick="toggleSound()" aria-pressed="false" hidden>Sound off</button></div></header><div id="error"></div><div id="app"></div></main><audio id="background-music" src="/audio/background.mp3" preload="none" loop></audio><dialog id="player-dialog" aria-labelledby="manage-title"><div class="dialog-heading"><h2 id="manage-title">Manage players</h2><button class="header-tool" onclick="$('player-dialog').close()">Close</button></div><p class="muted">Disconnected players keep their place until you remove them.</p><div id="manage-list"></div></dialog><script>
 const $=id=>document.getElementById(id), app=$('app');let session=JSON.parse(localStorage.getItem('partySession')||'null'), state, last='', busy=false, polling=false, revealTimer=null, requestEpoch=0, homePage="landing", eventCursor=null, countdownPlayed=null, audioContext=null, soundEnabled=false, manageSignature="", audioQueue=0, musicEnabled=false, musicDuckTimer=null, photoClock=null, photoExitTimer=null, pendingCharacter=null,stateReceivedAt=0;const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));const btn=(s,a,cl='')=>`<button type="button" class="${cl}" onclick="${a}">${s}</button>`;const title=g=>({picture:'Picture This',answer:'Good Answer!',repeat:'No Repeats',blackjack:'Bette’s Blackjack'})[g];const isVotingGame=g=>g==='picture'||g==='answer';
@@ -976,9 +981,12 @@ function bjSeat(k,s,prev){
  if(!p.online)status+=' · Offline';
  const bet=seat?.hands.reduce((sum,h)=>sum+h.bet,0)||0;
  const hands=(seat?.hands||[]).filter(h=>h.cards.length);
- return '<article class="bj-seat'+(active?' active':'')+(s.phase==='end'&&s.winners.includes(k)?' champion':'')+'" data-seat="'+k+'"><div class="bj-seat-identity">'+avatar(p.character)+'<strong>'+esc(p.name)+'</strong></div><div class="bj-seat-finances"><div class="bj-seat-bank"><i class="bj-chip" aria-hidden="true"></i>'+bjNumber(seat?.chips??1000)+' chips</div>'+
-  (bet?'<div class="bj-seat-wager"><i class="bj-chip" aria-hidden="true"></i>Total bet '+bjNumber(bet)+'</div>':'')+'</div>'+
-  '<div class="bj-seat-state '+(active?'active':seat?.status==='ready'?'ready':'')+'">'+esc(status)+'</div>'+(hands.length?'<div class="bj-seat-hands'+(hands.length>1?' is-split':'')+'">'+hands.map((h,i)=>bjHand(h,i,s,k,prev)).join('')+'</div>':'')+'</article>';
+ const cards=hands.length?'<div class="bj-seat-hands'+(hands.length>1?' is-split':'')+'">'+hands.map((h,i)=>bjHand(h,i,s,k,prev)).join('')+'</div>':'';
+ const finances='<div class="bj-seat-finances"><div class="bj-seat-bank"><i class="bj-chip" aria-hidden="true"></i>'+bjNumber(seat?.chips??1000)+' chips</div>'+
+  (bet?'<div class="bj-seat-wager"><i class="bj-chip" aria-hidden="true"></i>Total bet '+bjNumber(bet)+'</div>':'')+'</div>';
+ const identity='<div class="bj-seat-identity">'+avatar(p.character)+'<strong>'+esc(p.name)+'</strong></div>';
+ return '<article class="bj-seat'+(active?' active':'')+(s.phase==='end'&&s.winners.includes(k)?' champion':'')+'" data-seat="'+k+'">'+cards+finances+
+  '<div class="bj-seat-state '+(active?'active':seat?.status==='ready'?'ready':'')+'">'+esc(status)+'</div>'+identity+'</article>';
 }
 // Screen positions are percentages of the artwork, not a second, synthetic table.
 // Small tables spread seats around the same physical curve instead of bunching them.
