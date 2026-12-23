@@ -73,6 +73,19 @@ async function run(s,screen=true){ctx.snap=s;ctx.isTV=screen;vm.runInContext('se
   await run({...recap,results_elapsed_ms:200});assert.equal(soundStarts.length,n+1);
   await run({...recap,me:'a'},false);assert.equal(soundStarts.length,n+1);
  }
+ // No Repeats champion announcements play once on TV, in each new match.
+ for(let i=0;i<5;i++){
+  const cue='repeat-winner'+(i%4+1);
+  const champion={...base,game:'repeat',phase:'end',match_id:'repeat-win-'+i,round:3,winners:['c'],champion_cue:cue,champion_elapsed_ms:0};
+  n=soundStarts.length;h=await run(champion);
+  assert(h.includes('Champion!'));assert(h.includes('Jamie'));
+  assert.deepEqual(soundStarts.slice(n).map(x=>x.name),[cue]);
+  await run({...champion,champion_elapsed_ms:200});assert.equal(soundStarts.length,n+1);
+  await run({...champion,me:'a'},false);assert.equal(soundStarts.length,n+1);
+ }
+ n=soundStarts.length;
+ await run({...base,game:'repeat',phase:'end',match_id:'no-winners',winners:[]});
+ assert.equal(soundStarts.length,n);
  // No Repeats uses the same cinematic card, four-second audio slots and reaction cues.
  const repeat={...base,game:'repeat',phase:'reveal',prompt_id:'repeat-round',order:['a','b','c'],marked:['a','b'],submitted:['a','b','c'],reveal_interval_ms:4000,reveal_reaction_delay_ms:1000};
  n=soundStarts.length;

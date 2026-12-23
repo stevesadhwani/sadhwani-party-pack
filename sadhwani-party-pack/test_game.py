@@ -511,6 +511,37 @@ class GameTests(unittest.TestCase):
                 self.fast_forward(tv,'results_started',duration+.1)
                 self.assertEqual(self.request('state',tv)['phase'],'submit')
 
+    def test_repeat_champion_clips_cycle_across_rematches(self):
+        tv,players=self.room('repeat',3)
+        self.request('set_lives',players[0],lives=1)
+        self.start(tv,players)
+        ids=self.player_ids(players)
+        for game_no in range(5):
+            if game_no:
+                self.request('rematch',players[0])
+                self.fast_forward(tv,'countdown_started',server.COUNTDOWN_SECONDS+.1)
+                self.assertEqual(self.request('state',tv)['phase'],'host_intro')
+                self.fast_forward(tv,'stage_started',server.stage_duration(server.rooms[tv['code']])+.1)
+                self.assertEqual(self.request('state',tv)['phase'],'submit')
+            for p,value in zip(players,('same','same','different')):
+                self.request('submit',p,value=value)
+            self.fast_forward(tv,'reveal_started',3*server.REPEAT_REVEAL_SECONDS+.1)
+            self.assertEqual(self.request('state',tv)['phase'],'judge')
+            recap=self.request('finish',players[0])
+            self.assertEqual(recap['phase'],'results')
+            self.assertNotIn('champion_cue',recap)
+            self.assertEqual(recap['winner_cue'],server.LOSS_CUES[game_no])
+            self.fast_forward(tv,'results_started',server.results_duration(server.rooms[tv['code']])+.1)
+            champ=self.request('state',tv)
+            self.assertEqual(champ['phase'],'end')
+            self.assertEqual(champ['winners'],[ids[2]])
+            expected=server.REPEAT_CHAMPION_CUES[game_no%4]
+            self.assertEqual(champ['champion_cue'],expected)
+            self.assertIn('champion_elapsed_ms',champ)
+            self.assertEqual(champ['cue_seconds'][expected],server.CUE_SECONDS[expected])
+            self.assertEqual(self.request('state',tv)['champion_cue'],expected)
+            self.assertEqual(self.request('state',players[0])['champion_cue'],expected)
+
     def bj_forward(self,tv,seconds):
         with server.lock:
             server.rooms[tv['code']]['blackjack']['stage_started']=time.monotonic()-seconds

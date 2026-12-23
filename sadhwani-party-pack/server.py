@@ -40,6 +40,7 @@ TIMED_ANSWER_STAGES = {
 VOTE_CUES = ('time-to-vote',) + tuple(f'time-to-vote-{n}' for n in range(2,6))
 WINNER_CUES = tuple(f'good-round-{n}' for n in range(1,6))
 CHAMPION_CUES = tuple(f'winner-{n}' for n in range(1,6))
+REPEAT_CHAMPION_CUES = tuple(f'repeat-winner{n}' for n in range(1,5))
 PHOTO_ROUND_CUES = tuple(f'photo-nextround{n}' for n in range(1,5))
 SURVIVAL_CUES = ('survived','survived2','survived3')
 LOSS_CUES = tuple(f'lost-life{n}' for n in range(1,6))
@@ -121,8 +122,11 @@ def end_game(r):
   high=max((v['score'] for v in r['players'].values()),default=0)
   r['winners']=[k for k,v in r['players'].items() if v['score']==high]
  else:r['winners']=[k for k,v in r['players'].items() if v['lives']>0]
- if r['game'] in VOTING_GAMES and new_end and r['winners']:
-  r['champion_cue']='winner-photo' if r['game']=='picture' else secrets.choice(CHAMPION_CUES);r['champion_started']=time.monotonic()
+ if new_end and r['winners']:
+  if r['game']=='repeat':r['champion_cue']=next_cue(r,'repeat_champion',REPEAT_CHAMPION_CUES)
+  elif r['game']=='picture':r['champion_cue']='winner-photo'
+  elif r['game']=='answer':r['champion_cue']=secrets.choice(CHAMPION_CUES)
+  if r.get('champion_cue'):r['champion_started']=time.monotonic()
  if not r['winners']:r.pop('champion_cue',None);r.pop('champion_started',None)
 def next_round(r):
  done=len(r['players'])<2 or (r['round']>=r['total_rounds'] if r['game'] in VOTING_GAMES else sum(v['lives']>0 for v in r['players'].values())<=1)
