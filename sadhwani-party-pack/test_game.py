@@ -484,6 +484,32 @@ class GameTests(unittest.TestCase):
         self.assertEqual(self.request('state',tv)['phase'],'submit')
         self.assertEqual(recap(('one','two','three'),'survived3')['phase'],'submit')
         self.assertEqual(recap(('one','two','three'),'survived')['phase'],'submit')
+        self.assertEqual(recap(('same','same','different'),'lost-life2',ids[:2])['phase'],'end')
+
+    def test_lost_life_cues_rotate_independently_and_wrap(self):
+        tv,players=self.room('repeat',3)
+        self.request('set_lives',players[0],lives=10)
+        self.start(tv,players)
+        ids=self.player_ids(players)
+        rounds=[('lost-life1',True),('survived',False),
+                ('lost-life2',True),('lost-life3',True),('survived2',False),
+                ('lost-life4',True),('lost-life5',True),('lost-life1',True)]
+        for cue,loss in rounds:
+            with self.subTest(cue=cue):
+                for p,value in zip(players,('one','one' if loss else 'two','three')):
+                    self.request('submit',p,value=value)
+                self.fast_forward(tv,'reveal_started',3*server.REPEAT_REVEAL_SECONDS+.1)
+                self.assertEqual(self.request('state',tv)['phase'],'judge')
+                s=self.request('finish',players[0])
+                self.assertEqual(s['phase'],'results')
+                self.assertEqual(s['winner_cue'],cue)
+                self.assertEqual(s['life_losses'],ids[:2] if loss else [])
+                duration=max(server.RESULTS_SECONDS,server.AUDIO_LEAD_SECONDS+server.CUE_SECONDS[cue]+2)
+                self.assertAlmostEqual(s['results_duration_ms']/1000,duration,places=3)
+                self.fast_forward(tv,'results_started',duration-.25)
+                self.assertEqual(self.request('state',tv)['winner_cue'],cue)
+                self.fast_forward(tv,'results_started',duration+.1)
+                self.assertEqual(self.request('state',tv)['phase'],'submit')
 
     def bj_forward(self,tv,seconds):
         with server.lock:

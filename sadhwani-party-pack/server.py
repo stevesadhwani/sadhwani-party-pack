@@ -42,6 +42,7 @@ WINNER_CUES = tuple(f'good-round-{n}' for n in range(1,6))
 CHAMPION_CUES = tuple(f'winner-{n}' for n in range(1,6))
 PHOTO_ROUND_CUES = tuple(f'photo-nextround{n}' for n in range(1,5))
 SURVIVAL_CUES = ('survived','survived2','survived3')
+LOSS_CUES = tuple(f'lost-life{n}' for n in range(1,6))
 HOST_INTRO_CUES = {'picture':'picture-this-intro','answer':'good-answer-host','repeat':'dont-repeat-me-intro'}
 def next_cue(r,kind,cues):
  # Advance only when the cue is used, and retain the cursor through rematches.
@@ -217,7 +218,7 @@ def finish(r):
   r['life_losses']=[p for p in alive if p in marked] if not r['tie'] else []
   for p in r['life_losses']:r['players'][p]['lives']-=1
   # Select the recap from actual deductions, not tentative duplicate marks.
-  r['winner_cue']='lost-life1' if r['life_losses'] else next_cue(r,'survival',SURVIVAL_CUES)
+  r['winner_cue']=next_cue(r,'life_loss',LOSS_CUES) if r['life_losses'] else next_cue(r,'survival',SURVIVAL_CUES)
   r['winners']=[p for p,v in r['players'].items() if v['lives']>0]
  r['phase']='results';r['results_started']=time.monotonic()
 def online(player, now=None):

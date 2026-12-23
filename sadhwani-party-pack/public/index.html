@@ -783,7 +783,7 @@ function sound(kind,variant=0){
  else if(kind==='kickoff'){[261,330,392,523,659,784].forEach((n,i)=>tone(t+i*.085,n,.28,'triangle',.11));tone(t+.45,1047,.42,'sine',.12);tone(t+.45,523,.42,'triangle',.07)}
 }
 
-const cueNames=['dont-repeat-me-intro','survived','survived2','survived3','lost-life1','deal','good-answer-host','time-to-vote','votes-are-in','woosh-big','woosh-small','good-answer','bad-answer1','picture-this-intro','picture-this-time2vote','winner-photo',...Array.from({length:4},(_,i)=>'photo-nextround'+(i+1)),...Array.from({length:4},(_,i)=>'time-to-vote-'+(i+2)),...Array.from({length:5},(_,i)=>'good-round-'+(i+1)),...Array.from({length:5},(_,i)=>'winner-'+(i+1))];
+const cueNames=['dont-repeat-me-intro','survived','survived2','survived3',...Array.from({length:5},(_,i)=>'lost-life'+(i+1)),'deal','good-answer-host','time-to-vote','votes-are-in','woosh-big','woosh-small','good-answer','bad-answer1','picture-this-intro','picture-this-time2vote','winner-photo',...Array.from({length:4},(_,i)=>'photo-nextround'+(i+1)),...Array.from({length:4},(_,i)=>'time-to-vote-'+(i+2)),...Array.from({length:5},(_,i)=>'good-round-'+(i+1)),...Array.from({length:5},(_,i)=>'winner-'+(i+1))];
 const cueBufferPromises=new Map(),activeCues=new Set();
 let cineCueKey=null,hostAnalyser=null,hostFrame=0,hostLastFrame=0,activityAudioAt=0,hostArtPreloads=[];
 function getCue(name){

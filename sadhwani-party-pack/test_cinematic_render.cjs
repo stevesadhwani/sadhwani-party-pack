@@ -65,8 +65,8 @@ async function run(s,screen=true){ctx.snap=s;ctx.isTV=screen;vm.runInContext('se
  assert.equal(soundStarts.length,n);
  h=await run({...base,game:'repeat',phase:'host_intro',prompt_id:null,me:'a'},false);
  assert(h.includes('Watch the TV'));assert(!h.includes('id="host-sprite"'));assert.equal(soundStarts.length,n);
- for(const [i,cue] of ['survived','survived2','lost-life1','survived3'].entries()){
-  const loss=cue==='lost-life1',recap={...base,game:'repeat',phase:'results',prompt_id:'repeat-recap-'+i,answers:{a:'Canada',b:'USA',c:'Mexico'},order:['a','b','c'],winners:['a','b','c'],winner_cue:cue,life_losses:loss?['a']:[],results_elapsed_ms:0,results_next_in_ms:11000};
+ for(const [i,cue] of ['survived','survived2','lost-life1','survived3','lost-life2','lost-life3','lost-life4','lost-life5','lost-life1'].entries()){
+  const loss=cue.startsWith('lost-life'),recap={...base,game:'repeat',phase:'results',prompt_id:'repeat-recap-'+i,answers:{a:'Canada',b:'USA',c:'Mexico'},order:['a','b','c'],winners:['a','b','c'],winner_cue:cue,life_losses:loss?['a']:[],results_elapsed_ms:0,results_next_in_ms:11000};
   n=soundStarts.length;h=await run(recap);
   assert(h.includes(loss?'Survival update':'Everyone survives!'));
   assert.deepEqual(soundStarts.slice(n).map(x=>x.name),[cue]);
