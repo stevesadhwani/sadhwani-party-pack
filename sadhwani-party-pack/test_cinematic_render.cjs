@@ -73,6 +73,58 @@ async function run(s,screen=true){ctx.snap=s;ctx.isTV=screen;vm.runInContext('se
   await run({...recap,results_elapsed_ms:200});assert.equal(soundStarts.length,n+1);
   await run({...recap,me:'a'},false);assert.equal(soundStarts.length,n+1);
  }
+ // Submission updates must preserve the mounted editor, not detach/reinsert it.
+ for(const game of ['answer','repeat','picture']){
+  const initial={...base,game,phase:'submit',me:'a',prompt_id:'editor-'+game,submitted:[]};
+  h=await run(initial,false);
+  assert(h.includes('id="submission-editor"'));
+  const editor={dataset:{editorKey:[initial.code,'',initial.prompt_id,'a','editing'].join(':')}};
+  nodes['submission-editor']=editor;
+  nodes['submission-before']={innerHTML:''};
+  nodes['submission-after']={innerHTML:''};
+  nodes['submission-footer']={innerHTML:''};
+  const field={value:'Keep this text',selectionStart:4,selectionEnd:8};
+  const file={files:[{name:'gallery.png'}]};
+  nodes['textanswer']=field;nodes['file']=file;
+  const appBefore=nodes.app.innerHTML;
+  await run({...initial,submitted:['b']},false);
+  assert.equal(nodes.app.innerHTML,appBefore,'do not replace the input ancestor');
+  assert(nodes['submission-before'].innerHTML.includes('1 / 3'));
+  assert(nodes['submission-footer'].innerHTML.includes('IN'));
+  assert.equal(nodes['textanswer'],field);assert.equal(nodes['file'],file);
+  assert.equal(field.value,'Keep this text');assert.equal(field.selectionStart,4);
+  for(const id of ['submission-editor','submission-before','submission-after','submission-footer','textanswer','file'])delete nodes[id];
+ }
+ // Gallery fallback and byte-count progress, without pretending decode work has a percentage.
+ const imageState={...base,game:'picture',phase:'submit',me:'a',prompt_id:'photo-upload-test',submitted:[]};
+ await run(imageState,false);
+ nodes.file={files:[{name:'gallery.png'}],disabled:false,value:'gallery.png'};
+ nodes['photo-upload-status']={textContent:'',classList:{toggle(){}}};
+ nodes['photo-upload-progress']={hidden:true,removeAttribute(name){delete this[name]}};
+ nodes['photo-submit']={disabled:true,textContent:''};
+ const originalImage=ctx.Image,originalElement=ctx.document.createElement;
+ ctx.createImageBitmap=()=>Promise.reject(Error('native fallback'));
+ ctx.URL={createObjectURL:()=> 'blob:test',revokeObjectURL(){}};
+ ctx.Image=class{constructor(){this.naturalWidth=1600;this.naturalHeight=1200}set src(v){this.onload()}};
+ ctx.document.createElement=tag=>tag==='canvas'?{getContext(){return{fillRect(){},drawImage(){}}},toDataURL(){return 'data:image/jpeg;base64,abc'}}:originalElement(tag);
+ await vm.runInContext('photoSelectionChanged()',ctx);
+ assert(nodes['photo-upload-status'].textContent.includes('ready to submit'));
+ assert.equal(nodes['photo-submit'].disabled,false);
+ let xhr;
+ ctx.XMLHttpRequest=class{constructor(){xhr=this;this.upload={}}open(){}setRequestHeader(){}send(body){this.body=JSON.parse(body)}};
+ const uploading=vm.runInContext('upload()',ctx);
+ assert.equal(xhr.body.prompt_id,'photo-upload-test');
+ xhr.upload.onprogress({lengthComputable:true,loaded:25,total:100});
+ assert.equal(nodes['photo-upload-progress'].value,25);
+ assert(nodes['photo-upload-status'].textContent.includes('25%'));
+ xhr.upload.onload();assert.equal(nodes['photo-upload-progress'].value,100);
+ xhr.status=400;xhr.responseText=JSON.stringify({error:'Temporary upload failure'});xhr.onload();
+ await uploading;
+ assert.equal(nodes['photo-submit'].disabled,false);
+ assert.equal(nodes['photo-submit'].textContent,'Retry upload');
+ assert(nodes['photo-upload-status'].textContent.includes('Temporary upload failure'));
+ ctx.Image=originalImage;ctx.document.createElement=originalElement;
+ for(const id of ['file','photo-upload-status','photo-upload-progress','photo-submit'])delete nodes[id];
  // No Repeats champion announcements play once on TV, in each new match.
  for(let i=0;i<5;i++){
   const cue='repeat-winner'+(i%4+1);
@@ -215,6 +267,13 @@ async function run(s,screen=true){ctx.snap=s;ctx.isTV=screen;vm.runInContext('se
  assert(h.includes('class="bj-mobile-table"'));assert(!h.includes('bj-mobile-panel'));assert(h.includes('class="bj-bet-spot"'));assert(h.includes('class="chip-50" aria-label="Add 50 chips"'));assert(h.includes('Place your bet'));assert(h.includes('placeBjBet(bjDraftAmount)'));assert(h.includes('>Bet</button>'));assert(h.includes('bj-bet-countdown'));assert(h.includes('Sit out'));assert(!h.includes('Guest 1'));
  assert(h.includes('>0</output>'));assert(h.includes('disabled>Reset'));assert(h.includes('disabled>Undo'));assert(h.includes('placeBjBet(bjDraftAmount)" disabled'));
  assert(!h.includes('Increase bet'));assert(!h.includes('Decrease bet'));
+ assert(h.includes('>All In</button>'));
+ vm.runInContext("editBjDraft('add',50);editBjDraft('all-in')",ctx);
+ assert(nodes.app.innerHTML.includes('>1,000</output>'));
+ assert(nodes.app.innerHTML.includes("editBjDraft('all-in')\" disabled"));
+ vm.runInContext("editBjDraft('undo')",ctx);assert(nodes.app.innerHTML.includes('>50</output>'));
+ vm.runInContext("editBjDraft('reset')",ctx);assert(nodes.app.innerHTML.includes('>0</output>'));
+
  vm.runInContext("editBjDraft('add',50);editBjDraft('add',50);editBjDraft('add',10)",ctx);
  assert(nodes.app.innerHTML.includes('>110</output>'));
  // Polling the same hand preserves both the total and the individual chip history.
@@ -229,6 +288,9 @@ async function run(s,screen=true){ctx.snap=s;ctx.isTV=screen;vm.runInContext('se
  vm.runInContext("editBjDraft('undo')",ctx);assert(nodes.app.innerHTML.includes('>750</output>'));
  h=await run({...bjBase,phase:'bj_bet',me:'seat0',blackjack:{...privateB,hand_id:'new-hand'}},false);
  assert(h.includes('>0</output>'));
+ h=await run({...bjBase,phase:'bj_bet',me:'seat0',blackjack:{...privateB,hand_id:'odd-balance',seats:{seat0:{...privateB.seats.seat0,chips:5}}}},false);
+ vm.runInContext("editBjDraft('all-in')",ctx);
+ assert(nodes.app.innerHTML.includes('>5</output>'));assert(!nodes.app.innerHTML.includes('placeBjBet(bjDraftAmount)" disabled'));
  const hands=Object.fromEntries(Object.keys(tablePlayers).map((k,i)=>[k,{chips:950,status:'playing',hands:[{cards:i===0?['8S','8H']:['KS','9C'],bet:50,status:'playing',total:i===0?16:19,soft:false,outcome:null,net:null}]}]));
  const playing={...b,seats:hands,dealer:['6D',null],dealer_total:6,dealer_hidden:true,turn:'seat0',turn_hand:0,version:2,ready_count:5,bet_count:5,moves:[]};
  h=await run({...bjBase,phase:'bj_play',blackjack:playing});

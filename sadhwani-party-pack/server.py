@@ -408,7 +408,7 @@ class Handler(SimpleHTTPRequestHandler):
       elif action=='skip':
        assert host and phase=='submit'; prompt(r)
       elif action=='submit':
-       assert not screen and phase=='submit'; assert p not in r['answers'],'Submission already locked in'; value=a['value']; assert isinstance(value,str) and value.strip(); assert (value.startswith(('data:image/jpeg;base64,','data:image/png;base64,','data:image/webp;base64,')) and len(value)<8_000_000) if r['game']=='picture' else len(value)<= (240 if r['game']=='answer' else 150),'Invalid submission'; r['answers'][p]=value;event(r,'submit',player=p,prompt_id=r['prompt_id'])
+       assert not screen and phase=='submit','This round has ended'; assert a.get('prompt_id',r['prompt_id'])==r['prompt_id'],'This prompt has changed. Please answer the new prompt.'; assert p not in r['answers'],'Submission already locked in'; value=a['value']; assert isinstance(value,str) and value.strip(); assert (value.startswith(('data:image/jpeg;base64,','data:image/png;base64,','data:image/webp;base64,')) and len(value)<8_000_000) if r['game']=='picture' else len(value)<= (240 if r['game']=='answer' else 150),'Invalid submission'; r['answers'][p]=value;event(r,'submit',player=p,prompt_id=r['prompt_id'])
        if len(r['answers'])==len(r['players']):reveal(r)
       elif action=='force':
        assert host and phase=='submit'; reveal(r)

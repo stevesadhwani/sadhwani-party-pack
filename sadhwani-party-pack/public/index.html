@@ -28,6 +28,7 @@ hr{border:0;border-top:1px solid var(--line);margin:24px 0}
 .progress strong{font-size:22px;font-variant-numeric:tabular-nums;white-space:nowrap}
 .track{height:6px;border-radius:5px;background:#ffffff1f;flex:1;overflow:hidden}.track>i{height:100%;display:block;background:var(--lime);border-radius:5px}
 .submission-controls{display:grid;gap:10px;margin:18px 0}.submission-controls input{margin:0}.submission-controls button{width:100%}
+.photo-upload-status{font-size:14px;color:var(--muted);overflow-wrap:anywhere;min-height:20px}.photo-upload-status.is-error{color:#ffb3b8}.photo-upload-progress{width:100%;height:10px;accent-color:var(--lime);border-radius:8px}.photo-upload-progress[hidden]{display:none}.photo-upload-progress::-webkit-progress-bar{background:#ffffff20;border-radius:8px}.photo-upload-progress::-webkit-progress-value{background:var(--lime);border-radius:8px}.photo-upload-progress::-moz-progress-bar{background:var(--lime);border-radius:8px}
 .host-actions{display:grid;gap:10px;padding:14px;border:1px solid var(--line);border-radius:16px;background:#1011265e;margin:18px 0}
 .control-label{font-size:11px;font-weight:800;color:var(--muted);letter-spacing:.1em;text-transform:uppercase}
 .action-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,138px),1fr));gap:10px}
@@ -560,6 +561,7 @@ body[data-game="blackjack"]:not(.tv-mode) main{padding-inline:10px}
 .bj-actions button,.bj-main-button{background:linear-gradient(145deg,#ffdb86,#d5aa53);color:#14291b;border:1px solid #ffe0a0;min-height:44px;padding:8px 10px;font-weight:900;font-size:14px}
 .bj-actions button.secondary,.bj-mobile-table button.secondary{background:#164434;color:#eaf4de;border:1px solid #789575}
 .bj-actions button:disabled{opacity:.35}
+.bj-bet-actions{grid-template-columns:repeat(3,minmax(0,1fr))}.bj-bet-actions .bj-all-in{background:#843c31;color:#fff2de;border-color:#dda86a}
 .bj-play-actions{grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
 .bj-play-actions button{min-height:44px;padding:5px 3px;font-size:clamp(11px,3.3vw,14px);line-height:1.12;border-radius:8px;overflow-wrap:normal}
 .bj-play-actions button.bj-action-stand{background:#245b45;color:#e6f4d6;border-color:#92b08d}
@@ -664,7 +666,7 @@ body[data-game="blackjack"]:not(.tv-mode) main{padding-inline:10px}
 @media(prefers-reduced-motion:reduce){.bj-card.new,.bj-table-arc .bj-hand.just-won .bj-card,.bj-turn-arrow{animation:none}}
 
 </style></head><body><main><header><span class="brand">SADHWANI PARTY PACK</span><div class="header-right"><span id="code" class="code"></span><span id="host-indicator" class="host-indicator" hidden>HOST</span><button id="manage" class="header-tool" onclick="openManage()" hidden>Players</button><button id="music" class="header-tool" onclick="toggleMusic()" aria-pressed="false" hidden>Music off</button><button id="sound" class="header-tool" onclick="toggleSound()" aria-pressed="false" hidden>Sound off</button></div></header><div id="error"></div><div id="app"></div></main><audio id="background-music" src="/audio/background.mp3" preload="none" loop></audio><dialog id="player-dialog" aria-labelledby="manage-title"><div class="dialog-heading"><h2 id="manage-title">Manage players</h2><button class="header-tool" onclick="$('player-dialog').close()">Close</button></div><p class="muted">Disconnected players keep their place until you remove them.</p><div id="manage-list"></div></dialog><script>
-const $=id=>document.getElementById(id), app=$('app');let session=JSON.parse(localStorage.getItem('partySession')||'null'), state, last='', busy=false, polling=false, revealTimer=null, requestEpoch=0, homePage="landing", eventCursor=null, countdownPlayed=null, audioContext=null, soundEnabled=false, manageSignature="", audioQueue=0, musicEnabled=false, musicDuckTimer=null, photoClock=null, photoExitTimer=null, pendingCharacter=null,stateReceivedAt=0;const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));const btn=(s,a,cl='')=>`<button type="button" class="${cl}" onclick="${a}">${s}</button>`;const title=g=>({picture:'Picture This',answer:'Good Answer!',repeat:'No Repeats',blackjack:'Bette’s Blackjack'})[g];const isVotingGame=g=>g==='picture'||g==='answer';
+const $=id=>document.getElementById(id), app=$('app');let session=JSON.parse(localStorage.getItem('partySession')||'null'), state, last='', busy=false, polling=false, revealTimer=null, requestEpoch=0, homePage="landing", eventCursor=null, countdownPlayed=null, audioContext=null, soundEnabled=false, manageSignature="", audioQueue=0, musicEnabled=false, musicDuckTimer=null, photoClock=null, photoExitTimer=null, pendingCharacter=null,stateReceivedAt=0,photoDraft=null;const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));const btn=(s,a,cl='')=>`<button type="button" class="${cl}" onclick="${a}">${s}</button>`;const title=g=>({picture:'Picture This',answer:'Good Answer!',repeat:'No Repeats',blackjack:'Bette’s Blackjack'})[g];const isVotingGame=g=>g==='picture'||g==='answer';
 const characters={truck:'Box truck',burger:'Gemstone burger',dumbbell:'Iron dumbbell',slot:'Slot machine',bookworm:'Bookworm',buck:'Buck',trout:'Rainbow trout',bette:'Bette the rolling die',mole:'Jewel’s mole'};
 const characterImg=id=>Object.hasOwn(characters,id)?`<img src="/art/characters/${id}.webp" alt="" draggable="false">`:'';
 const avatar=id=>`<span class="avatar-frame${Object.hasOwn(characters,id)?'':' empty'}" aria-hidden="true">${characterImg(id)}</span>`;
@@ -697,7 +699,7 @@ function showHomePage(page='landing'){
   app.innerHTML=`<div class="landing"><div class="landing-copy"><h1>Game night.<br><span>Made ridiculous.</span></h1></div><div class="landing-art"><img src="/art/party-night.webp" alt="Friends laughing together while playing a party game on their phones" fetchpriority="high"></div><div class="landing-actions"><button type="button" class="landing-action landing-host" onclick="showHomePage('host')"><span>Host Game</span><small>Create a TV room</small></button><button type="button" class="landing-action landing-join" onclick="showHomePage('join')"><span>Join Game</span><small>Enter a room code</small></button></div></div>`;
  }
 }
-function home(){clearTimeout(revealTimer);clearPhotoClock();photoPreloads=null;stopAllCues();stopMusic(true);requestEpoch++;document.body.classList.remove('tv-mode');delete document.body.dataset.phase;delete document.body.dataset.game;session=null;state=null;last='';pendingCharacter=null;eventCursor=null;countdownPlayed=null;soundEnabled=false;$('host-indicator').hidden=true;$('manage').hidden=true;$('sound').hidden=true;$('music').hidden=true;if($('player-dialog').open)$('player-dialog').close();localStorage.removeItem('partySession');$('code').textContent='';showHomePage('landing')}
+function home(){photoDraft=null;clearTimeout(revealTimer);clearPhotoClock();photoPreloads=null;stopAllCues();stopMusic(true);requestEpoch++;document.body.classList.remove('tv-mode');delete document.body.dataset.phase;delete document.body.dataset.game;session=null;state=null;last='';pendingCharacter=null;eventCursor=null;countdownPlayed=null;soundEnabled=false;$('host-indicator').hidden=true;$('manage').hidden=true;$('sound').hidden=true;$('music').hidden=true;if($('player-dialog').open)$('player-dialog').close();localStorage.removeItem('partySession');$('code').textContent='';showHomePage('landing')}
 function setHomeBusy(value){busy=value;document.querySelectorAll('.home-panel button').forEach(b=>b.disabled=value)}
 async function create(game){
  if(busy||session||homePage!=='host'||!['picture','answer','repeat','blackjack'].includes(game))return;
@@ -990,7 +992,7 @@ function bjCards(cards=[],old=[],animate=true){
 function bjWager(amount){
  if(!amount)return '';
  let rest=amount;
- const chips=[250,100,50,10].map(value=>{
+ const chips=[250,100,50,10,1].map(value=>{
   const count=Math.floor(rest/value);rest-=count*value;
   return count?'<span class="bj-wager-chip chip-'+value+'" style="--chip-depth:'+Math.min(5,1+count)+'px" title="'+count+' × '+value+' chips"><b>'+value+'</b></span>':'';
  }).join('');
@@ -1061,12 +1063,14 @@ function bjArcSeats(seats){
   return '<div class="bj-seat-position" style="--seat-x:'+x.toFixed(2)+'%;--seat-y:'+y.toFixed(2)+'%;--seat-width:'+width+'%;--seat-angle:'+angle.toFixed(2)+'deg">'+seat+'</div>';
  }).join('');
 }
-function bjBetLimit(s){const b=s.blackjack,seat=b.seats[s.me];return Math.floor((seat?.chips||0)/b.bet_step)*b.bet_step}
+function bjBetLimit(s){return s.blackjack.seats[s.me]?.chips||0}
 function editBjDraft(action,value){
  const s=state;if(!s||session?.screen||s.game!=='blackjack'||s.phase!=='bj_bet'||busy||s.blackjack.seats[s.me]?.status!=='pending')return;
  if(action==='add'){
   if(!BJ_CHIP_VALUES.includes(value)||bjDraftAmount+value>bjBetLimit(s))return;
   bjDraftChips.push(value);
+ }else if(action==='all-in'){
+  const remaining=bjBetLimit(s)-bjDraftAmount;if(remaining<=0)return;bjDraftChips.push(remaining);
  }else if(action==='undo')bjDraftChips.pop();
  else if(action==='reset')bjDraftChips=[];
  else return;
@@ -1105,7 +1109,7 @@ function renderBlackjack(s,prev,tv,host){
    const limit=bjBetLimit(s);
    // Keep the chip history and total consistent if a refreshed balance changes.
    while(bjDraftAmount>limit&&bjDraftChips.length)bjDraftAmount-=bjDraftChips.pop();
-   h+='<h2>Place your bet</h2><div class="bj-amount"><button onclick="editBjDraft(\'reset\')" '+(!bjDraftChips.length?'disabled':'')+'>Reset</button><div class="bj-bet-spot"><small>YOUR BET</small><output aria-live="polite">'+bjNumber(bjDraftAmount)+'</output></div><button onclick="editBjDraft(\'undo\')" '+(!bjDraftChips.length?'disabled':'')+'>Undo</button></div><div class="bj-chips" role="group" aria-label="Add betting chips">'+BJ_CHIP_VALUES.map(n=>'<button class="chip-'+n+'" aria-label="Add '+n+' chips" onclick="editBjDraft(\'add\','+n+')" '+(bjDraftAmount+n>limit?'disabled':'')+'>'+n+'</button>').join('')+'</div><div class="bj-actions"><button onclick="placeBjBet(bjDraftAmount)" '+(bjDraftAmount<b.min_bet?'disabled':'')+'>Bet</button><button class="secondary" onclick="placeBjBet(0)">Sit out</button></div>';
+   h+='<h2>Place your bet</h2><div class="bj-amount"><button onclick="editBjDraft(\'reset\')" '+(!bjDraftChips.length?'disabled':'')+'>Reset</button><div class="bj-bet-spot"><small>YOUR BET</small><output aria-live="polite">'+bjNumber(bjDraftAmount)+'</output></div><button onclick="editBjDraft(\'undo\')" '+(!bjDraftChips.length?'disabled':'')+'>Undo</button></div><div class="bj-chips" role="group" aria-label="Add betting chips">'+BJ_CHIP_VALUES.map(n=>'<button class="chip-'+n+'" aria-label="Add '+n+' chips" onclick="editBjDraft(\'add\','+n+')" '+(bjDraftAmount+n>limit?'disabled':'')+'>'+n+'</button>').join('')+'</div><div class="bj-actions bj-bet-actions"><button class="bj-all-in" onclick="editBjDraft(\'all-in\')" '+(bjDraftAmount>=limit?'disabled':'')+'>All In</button><button onclick="placeBjBet(bjDraftAmount)" '+(bjDraftAmount<=0||(bjDraftAmount<b.min_bet&&bjDraftAmount!==limit)?'disabled':'')+'>Bet</button><button class="secondary" onclick="placeBjBet(0)">Sit out</button></div>';
   }else if(seat?.status==='ready')h+='<h2>Bet locked</h2><div class="bj-amount"><div class="bj-bet-spot"><small>YOUR BET</small><strong>'+bjNumber(seat.hands[0].bet)+'</strong></div></div><p>Waiting for the other players.</p>';
   else h+='<h2>'+(seat?.status==='broke'?'No chips to bet':'Sitting this hand out')+'</h2><p>Watch the table on TV.</p>';
   
@@ -1140,8 +1144,9 @@ function show(s){
  const photoPhase=s.game==='picture'&&s.phase==='answer_reveal';
  let signature=JSON.stringify({...s,blackjack:s.blackjack?{...s.blackjack,next_in_ms:undefined}:undefined,index:photoPhase?undefined:s.index,answers:photoPhase?undefined:s.answers,revealed_vote_count:photoPhase?undefined:s.revealed_vote_count,reveal_reaction:photoPhase?undefined:s.reveal_reaction,reveal_elapsed_ms:undefined,reveal_next_in_ms:undefined,countdown_next_in_ms:undefined,results_next_in_ms:undefined,results_elapsed_ms:undefined,champion_elapsed_ms:undefined,stage_elapsed_ms:undefined,stage_next_in_ms:undefined,events:undefined,event_seq:undefined,players:Object.fromEntries(Object.entries(s.players).map(([k,v])=>[k,{...v,seen:0}]))});
  if(signature===last)return;
- const samePrompt=previous&&previous.prompt_id===s.prompt_id&&s.phase==='submit';
- let old=samePrompt?$('textanswer')?.value:undefined,oldfile=samePrompt?$('file')?.files[0]:undefined;last=signature;
+ last=signature;
+ // Never reset a photo draft because another player's state changed.
+ if(photoDraft&&photoDraft.key!==photoRoundKey(s))photoDraft=null;
  $('code').textContent='ROOM '+s.code;
  let tv=Boolean(session.screen),host=s.me===s.host&&!tv,players=s.players, name=k=>esc(players[k]?.name), onlineCount=Object.values(players).filter(p=>p.online).length;
  document.body.classList.toggle('tv-mode',tv);
@@ -1188,6 +1193,7 @@ function show(s){
  const roundSummary=`<div class="rounds-summary"><strong>${totalRounds}</strong> ${totalRounds===1?'round':'rounds'}</div>`;
  const startingLives=s.starting_lives||3;
  const lifeSetting=`<div class="lives-setting"><span class="lives-setting-label">Starting lives per player</span><div class="lives-stepper"><button type="button" aria-label="Decrease starting lives" data-delta="-1" onclick="adjustLives(-1)" ${startingLives<=1?'disabled':''}>−</button><output aria-live="polite">${startingLives}</output><button type="button" aria-label="Increase starting lives" data-delta="1" onclick="adjustLives(1)" ${startingLives>=10?'disabled':''}>+</button></div>${hearts(startingLives,startingLives)}</div>`;
+ let submissionMarkup='',submissionTail='';
  let h=s.phase==='host_intro'?'':`<p class="round-label">${s.phase==='lobby'?title(s.game)+' | Lobby':'Round '+s.round+(isVotingGame(s.game)?' / '+totalRounds:'')}</p>`;
  if(s.phase==='lobby'){
   if(tv){
@@ -1217,10 +1223,10 @@ function show(s){
   const total=Object.keys(players).length,submitted=s.submitted.length;
   h+=`<h2 class="prompt">${esc(s.prompt)}</h2><section class="progress"><strong>${submitted} / ${total}</strong><span class="muted">Submissions</span><div class="track"><i style="width:${total?submitted/total*100:0}%"></i></div></section>`;
   if(!tv){
-   if(s.submitted.includes(s.me))h+='<section><strong>Submission locked in!</strong></section>';
-   else h+=s.game==='picture'?`<div class="submission-controls"><input id="file" type="file" accept="image/*">${btn('Submit image','upload()')}</div>`:`<div class="submission-controls">${s.game==='answer'?'<label for="textanswer" class="muted">Your answer (up to 240 characters)</label><textarea id="textanswer" maxlength="240" rows="4" placeholder="Make it funny..." aria-label="Your answer"></textarea>':'<input id="textanswer" maxlength="150" placeholder="Your answer">'}${btn('Lock in answer',"act('submit',{value:$('textanswer').value})")}</div>`;
+   if(s.submitted.includes(s.me))submissionMarkup='<section><strong>Submission locked in!</strong></section>';
+   else submissionMarkup=s.game==='picture'?`<div class="submission-controls"><label for="file" class="muted">Choose your photo</label><input id="file" type="file" accept="image/*" onclick="photoPickerOpened()" oncancel="updatePhotoStatus()" onchange="photoSelectionChanged()"><div id="photo-upload-status" class="photo-upload-status" role="status" aria-live="polite">Select a photo from your library.</div><progress id="photo-upload-progress" class="photo-upload-progress" max="100" aria-label="Photo upload progress" hidden></progress><button id="photo-submit" type="button" onclick="upload()" disabled>Submit image</button></div>`:`<div class="submission-controls">${s.game==='answer'?'<label for="textanswer" class="muted">Your answer (up to 240 characters)</label><textarea id="textanswer" maxlength="240" rows="4" placeholder="Make it funny..." aria-label="Your answer"></textarea>':'<input id="textanswer" maxlength="150" placeholder="Your answer">'}${btn('Lock in answer',"act('submit',{value:$('textanswer').value,prompt_id:state.prompt_id})")}</div>`;
   }
-  h+=hostActions(btn('Skip prompt',"act('skip')",'outline')+btn('Go to judging',"act('force')",'secondary'));
+  submissionTail=hostActions(btn('Skip prompt',"act('skip')",'outline')+btn('Go to judging',"act('force')",'secondary'));
  }
  if(s.phase==='reveal'){
   {
@@ -1256,9 +1262,113 @@ function show(s){
  }
  let roster=`<section class="players-panel"><div class="players-heading">${s.phase==='lobby'?`Players · ${readyCount} / ${Object.keys(players).length} ready`:'Players'}</div><div class="player-grid${s.game==='repeat'?' repeat-grid':''}${Object.keys(players).length>7?' large-roster':''}">${Object.keys(players).map(k=>playerCard(k,s.phase!=='lobby')).join('')}</div></section>`;
  if(s.phase==='lobby'&&!Object.keys(players).length)roster='';
- app.innerHTML=`<div class="room-stage">${h}</div><div class="room-footer">${roster}${s.phase==='end'?'':btn('Leave room','leaveRoom()','secondary leave-button')}</div>`;
+ const footer=roster+(s.phase==='end'?'':btn('Leave room','leaveRoom()','secondary leave-button'));
+ if(s.phase==='submit'&&!tv){
+  const editorKey=[s.code,s.match_id||'',s.prompt_id,s.me,s.submitted.includes(s.me)?'locked':'editing'].join(':');
+  // Patch surrounding UI, not the editor or any of its ancestors. This also
+  // preserves iOS's native photo picker, keyboard, selection and IME state.
+  if($('submission-editor')?.dataset.editorKey===editorKey){
+   if($('submission-before').innerHTML!==h)$('submission-before').innerHTML=h;
+   if($('submission-after').innerHTML!==submissionTail)$('submission-after').innerHTML=submissionTail;
+   if($('submission-footer').innerHTML!==footer)$('submission-footer').innerHTML=footer;
+  }else{
+   app.innerHTML=`<div class="room-stage"><div id="submission-before">${h}</div><div id="submission-editor" data-editor-key="${esc(editorKey)}">${submissionMarkup}</div><div id="submission-after">${submissionTail}</div></div><div id="submission-footer" class="room-footer">${footer}</div>`;
+   if(s.game==='picture')updatePhotoStatus();
+  }
+ }else app.innerHTML=`<div class="room-stage">${h}${submissionMarkup}${submissionTail}</div><div class="room-footer">${footer}</div>`;
  if(photoPhase)renderPhotoFrame();
- if(old&&$('textanswer'))$('textanswer').value=old;
- if(oldfile&&$('file')){let dt=new DataTransfer();dt.items.add(oldfile);$('file').files=dt.files}
 }
-async function upload(){let f=$('file').files[0];if(!f)return;try{let im=await createImageBitmap(f),c=document.createElement('canvas'),scale=Math.min(1,1400/Math.max(im.width,im.height));c.width=im.width*scale;c.height=im.height*scale;c.getContext('2d').drawImage(im,0,0,c.width,c.height);act('submit',{value:c.toDataURL('image/jpeg',.85)})}catch(e){$('error').textContent='Could not read image. Try JPEG or PNG.'}}if(session){soundEnabled=Boolean(session.screen);musicEnabled=Boolean(session.screen);if(musicEnabled&&session.game)startMusic(session.game);poll()}else home();</script></body></html>
+function photoRoundKey(s){
+ return s?.game==='picture'&&s.phase==='submit'&&!session?.screen&&!s.submitted.includes(s.me)?[s.code,s.match_id||'',s.prompt_id,s.me].join(':'):null;
+}
+function currentPhoto(d){return photoDraft===d&&d.key===photoRoundKey(state)}
+function updatePhotoStatus(){
+ const input=$('file'),status=$('photo-upload-status'),bar=$('photo-upload-progress'),button=$('photo-submit');
+ if(!input||!status||!bar||!button)return;
+ const d=photoDraft,key=photoRoundKey(state),active=d?.key===key?d:null;
+ const stage=active?.stage||'empty';
+ status.textContent=active?.message||'Select a photo from your library.';
+ status.classList.toggle('is-error',stage==='error');
+ input.disabled=stage==='uploading';
+ button.disabled=!active?.data||stage==='uploading'||stage==='preparing';
+ button.textContent=stage==='error'&&active?.data?'Retry upload':stage==='uploading'?'Uploading…':'Submit image';
+ bar.hidden=stage!=='preparing'&&stage!=='uploading';
+ if(stage==='uploading'&&Number.isFinite(active.percent))bar.value=active.percent;
+ else bar.removeAttribute('value'); // Indeterminate until bytes can actually be measured.
+}
+async function decodePhoto(file){
+ // Native image decoding is the fallback for Safari versions that implement
+ // createImageBitmap incompletely (including some gallery/HEIF selections).
+ if(typeof createImageBitmap==='function'){
+  try{return await createImageBitmap(file)}catch(e){}
+ }
+ const url=URL.createObjectURL(file);
+ try{
+  return await new Promise((resolve,reject)=>{
+   const image=new Image();
+   image.onload=()=>resolve(image);image.onerror=()=>reject(Error('Unsupported photo format'));image.src=url;
+  });
+ }finally{URL.revokeObjectURL(url)}
+}
+function photoPickerOpened(){
+ if(!photoDraft&&$('photo-upload-status'))$('photo-upload-status').textContent='Waiting for the photo library…';
+}
+async function photoSelectionChanged(){
+ const key=photoRoundKey(state),file=$('file')?.files?.[0];
+ if(!key)return;
+ if(!file){photoDraft=null;updatePhotoStatus();return}
+ const d=photoDraft={key,file,data:null,stage:'preparing',message:'Preparing '+file.name+'…'};
+ updatePhotoStatus();
+ let im;
+ try{
+  im=await decodePhoto(file);
+  if(!currentPhoto(d))return;
+  const w=im.naturalWidth||im.width,h=im.naturalHeight||im.height;
+  if(!w||!h)throw Error('Empty image');
+  const canvas=document.createElement('canvas'),scale=Math.min(1,1400/Math.max(w,h));
+  canvas.width=Math.max(1,Math.round(w*scale));canvas.height=Math.max(1,Math.round(h*scale));
+  const context=canvas.getContext('2d');if(!context)throw Error('Image decoding failed');
+  context.fillStyle='#fff';context.fillRect(0,0,canvas.width,canvas.height);
+  context.drawImage(im,0,0,canvas.width,canvas.height);
+  const data=canvas.toDataURL('image/jpeg',.85);
+  if(!data.startsWith('data:image/jpeg;base64,'))throw Error('Image encoding failed');
+  d.data=data;d.stage='ready';d.message=file.name+' is ready to submit.';
+ }catch(e){
+  if(!currentPhoto(d))return;
+  d.stage='error';d.message='Could not open this photo. Try selecting it again or choose a JPEG or PNG.';
+  // Permit selecting the same photo again after a decode failure.
+  if($('file'))$('file').value='';
+ }finally{
+  im?.close?.();
+  if(currentPhoto(d))updatePhotoStatus();
+ }
+}
+function sendPhoto(d){
+ return new Promise((resolve,reject)=>{
+  const xhr=new XMLHttpRequest();
+  xhr.open('POST','/api/submit');xhr.setRequestHeader('Content-Type','application/json');xhr.timeout=90000;
+  xhr.upload.onprogress=e=>{
+   if(!currentPhoto(d))return;
+   d.percent=e.lengthComputable&&e.total?Math.min(100,Math.round(e.loaded/e.total*100)):null;
+   d.message=d.percent===null?'Uploading photo…':d.percent===100?'Photo sent. Waiting for confirmation…':'Uploading photo… '+d.percent+'%';
+   updatePhotoStatus();
+  };
+  xhr.upload.onload=()=>{if(currentPhoto(d)){d.percent=100;d.message='Photo sent. Waiting for confirmation…';updatePhotoStatus()}};
+  xhr.onload=()=>{let v;try{v=JSON.parse(xhr.responseText)}catch(e){reject(Error('The server could not confirm the upload. Try again.'));return}if(v.error||xhr.status<200||xhr.status>=300){reject(Error(v.error||'Upload failed. Try again.'));return}resolve(v)};
+  xhr.onerror=()=>reject(Error('Connection interrupted. Try uploading again.'));
+  xhr.ontimeout=()=>reject(Error('Upload timed out. Try uploading again.'));
+  xhr.onabort=()=>reject(Error('Upload cancelled.'));
+  xhr.send(JSON.stringify({...session,prompt_id:state.prompt_id,value:d.data}));
+ });
+}
+async function upload(){
+ const d=photoDraft;
+ if(busy||!d?.data||!currentPhoto(d)||d.stage==='uploading')return;
+ requestEpoch++;busy=true;d.stage='uploading';d.percent=0;d.message='Uploading photo… 0%';updatePhotoStatus();
+ try{
+  const v=await sendPhoto(d);
+  if(currentPhoto(d)){photoDraft=null;show(v)}
+ }catch(e){
+  if(currentPhoto(d)){d.stage='error';d.message=e.message||'Upload failed. Try again.';updatePhotoStatus()}
+ }finally{busy=false;poll()}
+}if(session){soundEnabled=Boolean(session.screen);musicEnabled=Boolean(session.screen);if(musicEnabled&&session.game)startMusic(session.game);poll()}else home();</script></body></html>

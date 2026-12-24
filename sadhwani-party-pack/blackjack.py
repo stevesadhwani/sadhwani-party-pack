@@ -76,7 +76,7 @@ def start_hand(room):
     b.update(dealer=[], turn=None, turn_hand=0, version=b['version']+1, hand_id=secrets.token_hex(8), shoe=deck(), deal_queue=[], stage_started=time.monotonic())
     for seat in b['seats'].values():
         seat['hands'] = []
-        seat['status'] = 'pending' if seat['chips'] >= MIN_BET else 'broke'
+        seat['status'] = 'pending' if seat['chips'] > 0 else 'broke'
     room['phase']='bj_bet'
     if not any(s['status']=='pending' for s in b['seats'].values()):
         end(room)
@@ -95,7 +95,7 @@ def lock_bet(room, p, amount, hand_id):
     assert room['phase']=='bj_bet' and hand_id==b['hand_id'], 'This betting round has ended'
     seat=b['seats'][p]
     assert seat['status']=='pending', 'Your bet is already locked'
-    assert type(amount) is int and (amount==0 or MIN_BET <= amount <= seat['chips'] and amount % BET_STEP==0), 'Choose a valid chip amount'
+    assert type(amount) is int and (amount==0 or 0 < amount <= seat['chips'] and (amount==seat['chips'] or amount>=MIN_BET and amount % BET_STEP==0)), 'Choose a valid chip amount'
     if amount:
         seat['chips']-=amount
         seat['hands']=[fresh_hand(amount)]
@@ -229,7 +229,7 @@ def tick(room):
             b['dealer'].append(draw(b));sound(room,'bj_card');b['stage_started']=now
         else:settle(room)
     elif phase=='bj_results' and now-b['stage_started']>=RESULT_SECONDS:
-        if not any(s['chips']>=MIN_BET for s in b['seats'].values()):end(room)
+        if not any(s['chips']>0 for s in b['seats'].values()):end(room)
         else:room['round']+=1;start_hand(room)
 
 

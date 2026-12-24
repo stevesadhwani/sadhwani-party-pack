@@ -558,6 +558,38 @@ class GameTests(unittest.TestCase):
         with server.lock:
             server.rooms[tv['code']]['blackjack']['shoe']=list(reversed(cards))
 
+    def test_stale_photo_submission_does_not_leak_into_new_prompt(self):
+        tv,players=self.room('picture',2)
+        first=self.start(tv,players)
+        new=self.request('skip',players[0])
+        self.assertNotEqual(first['prompt_id'],new['prompt_id'])
+        self.request('submit',players[1],prompt_id=first['prompt_id'],value=PNG,error='prompt has changed')
+        self.assertEqual(self.request('state',tv)['submitted'],[])
+        accepted=self.request('submit',players[1],prompt_id=new['prompt_id'],value=PNG)
+        self.assertEqual(len(accepted['submitted']),1)
+
+    def test_blackjack_all_in_accepts_entire_balance_including_odd_and_small_amounts(self):
+        for balance in (1000,1005,5,1):
+            with self.subTest(balance=balance):
+                tv,players=self.room('blackjack',2)
+                started=self.start(tv,players)
+                ids=self.player_ids(players)
+                with server.lock:
+                    room=server.rooms[tv['code']]
+                    room['blackjack']['seats'][ids[0]]['chips']=balance
+                    server.BJ.start_hand(room)
+                    hand=room['blackjack']['hand_id']
+                self.assertEqual(self.request('state',players[0])['blackjack']['seats'][ids[0]]['status'],'pending')
+                self.request('bj_bet',players[0],amount=balance+1,hand_id=hand,error='valid chip')
+                if balance>20:
+                    self.request('bj_bet',players[0],amount=11,hand_id=hand,error='valid chip')
+                response=self.request('bj_bet',players[0],amount=balance,hand_id=hand)
+                seat=response['blackjack']['seats'][ids[0]]
+                self.assertEqual(seat['chips'],0)
+                self.assertEqual(seat['status'],'ready')
+                self.assertEqual(seat['hands'][0]['bet'],balance)
+                self.request('bj_bet',players[0],amount=balance,hand_id=hand,error='already locked')
+
     def test_blackjack_private_seats_split_double_dealer_and_payouts(self):
         tv,players=self.room('blackjack',3)
         self.assertIsNone(self.request('state',tv)['total_rounds'])
